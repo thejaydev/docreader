@@ -1,0 +1,5 @@
+# Optional: RAGAS scoring on the Evaluation page. The app starts without it.
+# Install: .venv/bin/pip install -r requirements-eval.txt
+-r requirements.txt
+ragas==0.4.4
+rapidfuzz==3.14.7

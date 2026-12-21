@@ -1,0 +1,214 @@
+{
+  "title": "Coastal field programme handbook",
+  "description": "A made-up 6-page course handbook with 26 questions, 6 of them with no answer in it,. All names and figures are fictional.",
+  "cases": [
+    {
+      "id": "q01",
+      "question": "Who coordinates the field programme?",
+      "reference": "Dr. Farida Contractor coordinates the Coastal Studies Field Programme.",
+      "reference_pages": [
+        1
+      ],
+      "category": "direct-fact",
+      "smoke": true
+    },
+    {
+      "id": "q02",
+      "question": "How many credits is the course worth?",
+      "reference": "The Coastal Studies Field Programme carries four credits.",
+      "reference_pages": [
+        1
+      ],
+      "category": "direct-fact",
+      "smoke": false
+    },
+    {
+      "id": "q03",
+      "question": "What must someone have achieved before they can join?",
+      "reference": "Applicants must have passed Introductory Geography with at least 55 percent before they can join.",
+      "reference_pages": [
+        1
+      ],
+      "category": "paraphrased",
+      "smoke": false
+    },
+    {
+      "id": "q04",
+      "question": "When does the bus leave for a site visit?",
+      "reference": "The bus for a site visit leaves at 07:30 from the department gate.",
+      "reference_pages": [
+        2
+      ],
+      "category": "paraphrased",
+      "smoke": false
+    },
+    {
+      "id": "q05",
+      "question": "How close to high tide must teams be off the lower shore?",
+      "reference": "No team may work below the high-tide line within two hours before high tide.",
+      "reference_pages": [
+        2
+      ],
+      "category": "paraphrased",
+      "smoke": true
+    },
+    {
+      "id": "q06",
+      "question": "What weather causes a visit to be called off?",
+      "reference": "A site visit is called off for an orange or red weather warning, or for wind above 40 kilometres per hour.",
+      "reference_pages": [
+        2
+      ],
+      "category": "direct-fact",
+      "smoke": false
+    },
+    {
+      "id": "q07",
+      "question": "Whom should the team leader phone first if someone is hurt?",
+      "reference": "If someone is hurt, the team leader phones the faculty supervisor first and then the ambulance service.",
+      "reference_pages": [
+        2
+      ],
+      "category": "paraphrased",
+      "smoke": false
+    },
+    {
+      "id": "q08",
+      "question": "How far apart are the transects at Dumas?",
+      "reference": "The transects at Dumas are fifty metres apart.",
+      "reference_pages": [
+        3
+      ],
+      "category": "direct-fact",
+      "smoke": false
+    },
+    {
+      "id": "q09",
+      "question": "How much land has the sea taken near the central marker?",
+      "reference": "The shoreline near the central marker retreated by forty metres between 2018 and 2025.",
+      "reference_pages": [
+        3
+      ],
+      "category": "paraphrased",
+      "smoke": true
+    },
+    {
+      "id": "q10",
+      "question": "Why might the beach be shrinking?",
+      "reference": "Possible causes of the shrinking beach are less river sediment after dams, sand removal and changed wave direction; none of these causes is proven.",
+      "reference_pages": [
+        3
+      ],
+      "category": "multi-fact",
+      "smoke": false
+    },
+    {
+      "id": "q11",
+      "question": "What size of plastic particle is counted as microplastic?",
+      "reference": "Plastic particles between one and five millimetres are counted as microplastic.",
+      "reference_pages": [
+        4
+      ],
+      "category": "direct-fact",
+      "smoke": false
+    },
+    {
+      "id": "q12",
+      "question": "How is the salinity instrument prepared before use?",
+      "reference": "The refractometer used to measure salinity is calibrated with distilled water before use.",
+      "reference_pages": [
+        4
+      ],
+      "category": "paraphrased",
+      "smoke": false
+    },
+    {
+      "id": "q13",
+      "question": "What happens to a sample bag with no label?",
+      "reference": "A sample bag with no label is discarded and cannot be used in reports.",
+      "reference_pages": [
+        4
+      ],
+      "category": "direct-fact",
+      "smoke": false
+    },
+    {
+      "id": "q14",
+      "question": "How much of the grade comes from the team report?",
+      "reference": "The team report is worth 40 percent of the grade.",
+      "reference_pages": [
+        5
+      ],
+      "category": "paraphrased",
+      "smoke": false
+    },
+    {
+      "id": "q15",
+      "question": "What is the penalty for handing work in late?",
+      "reference": "Late work loses 5 percent of its marks for each day, and no work is accepted more than ten days late.",
+      "reference_pages": [
+        5
+      ],
+      "category": "direct-fact",
+      "smoke": false
+    },
+    {
+      "id": "q16",
+      "question": "Can I get more time if I am ill, and how?",
+      "reference": "A student who is ill can get up to seven extra days by requesting them before the deadline with a supporting document.",
+      "reference_pages": [
+        5
+      ],
+      "category": "multi-fact",
+      "smoke": false
+    },
+    {
+      "id": "q17",
+      "question": "What happens if a student misses two field visits?",
+      "reference": "A student who misses two field visits must repeat the course unless a medical certificate covers the absences.",
+      "reference_pages": [
+        6
+      ],
+      "category": "direct-fact",
+      "smoke": false
+    },
+    {
+      "id": "q18",
+      "question": "Who hands out the tapes and sieves?",
+      "reference": "The laboratory assistant, Mr. Devang Patel, hands out the tapes and sieves.",
+      "reference_pages": [
+        6
+      ],
+      "category": "paraphrased",
+      "smoke": false
+    },
+    {
+      "id": "q19",
+      "question": "What must a student do before travelling, and how many visits must they then attend?",
+      "reference": "Before travelling, a student must complete the coastal safety briefing, and the student must then attend at least five of the six field visits.",
+      "reference_pages": [
+        1,
+        6
+      ],
+      "category": "cross-page",
+      "smoke": false
+    },
+    {
+      "id": "q20",
+      "question": "Where are field log readings recorded and how soon must the log be handed in?",
+      "reference": "Salinity readings are recorded in the field log, and the field log must be submitted within three days of each visit.",
+      "reference_pages": [
+        4,
+        5
+      ],
+      "category": "cross-page",
+      "smoke": false
+    },
+    {"id": "q21", "question": "What is the course fee for the programme?", "reference": "The handbook does not state any course fee.", "reference_pages": [], "category": "unanswerable", "unanswerable": true},
+    {"id": "q22", "question": "What is the phone number of the ambulance service?", "reference": "The handbook does not give a phone number for the ambulance service.", "reference_pages": [], "category": "unanswerable", "unanswerable": true},
+    {"id": "q23", "question": "Which software is used to plot the beach profiles?", "reference": "The handbook does not name any software for plotting beach profiles.", "reference_pages": [], "category": "unanswerable", "unanswerable": true},
+    {"id": "q24", "question": "What salinity was measured at the Tapi estuary last year?", "reference": "The handbook does not report any salinity readings.", "reference_pages": [], "category": "unanswerable", "unanswerable": true},
+    {"id": "q25", "question": "Is lunch provided to students during field visits?", "reference": "The handbook does not say whether lunch is provided.", "reference_pages": [], "category": "unanswerable", "unanswerable": true},
+    {"id": "q26", "question": "How many students joined the programme last year?", "reference": "The handbook does not give any enrolment numbers.", "reference_pages": [], "category": "unanswerable", "unanswerable": true}
+  ]
+}
