@@ -36,5 +36,6 @@ frontend/coverage/
 # Editors and operating systems
 .vscode/
 .idea/
+.claude/settings.local.json
 .DS_Store
 Thumbs.db
