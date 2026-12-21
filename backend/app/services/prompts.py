@@ -22,6 +22,7 @@ SMALL_TALK_PROMPT = _load("small_talk_system")
 TITLE_PROMPT = _load("chat_title_system")
 AGENT_CHOOSE_PROMPT = _load("agent_choose_system")
 AGENT_CHECK_PROMPT = _load("agent_check_system")
+GRAPH_EXTRACT_PROMPT = _load("graph_extract_system")
 
 # Veda is told to say exactly this, and the app says it itself when nothing is close enough.
 REFUSAL_ANSWER = "I could not find that in your documents."

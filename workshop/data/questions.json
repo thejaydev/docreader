@@ -1,0 +1,161 @@
+{
+  "title": "Marine sciences course catalogue",
+  "description": "A made-up 6-page catalogue where most questions follow a chain of requirements, people and places across pages, 3 of 15 with no answer in it. All names are fictional.",
+  "cases": [
+    {
+      "id": "q01",
+      "question": "What is the Marine Ecology Capstone's first requirement?",
+      "reference": "The Marine Ecology Capstone requires Coastal Ecology and Research Methods.",
+      "reference_pages": [
+        1
+      ],
+      "category": "single-hop",
+      "smoke": true
+    },
+    {
+      "id": "q02",
+      "question": "Who is responsible for the Marine Ecology Capstone?",
+      "reference": "Dr. Nandini Joshi is responsible for the Marine Ecology Capstone.",
+      "reference_pages": [
+        1
+      ],
+      "category": "single-hop",
+      "smoke": false
+    },
+    {
+      "id": "q03",
+      "question": "What must be finished before Coastal Ecology can be taken?",
+      "reference": "Coastal Ecology requires Marine Biology, which in turn requires Introductory Chemistry.",
+      "reference_pages": [
+        2
+      ],
+      "category": "two-step",
+      "smoke": false
+    },
+    {
+      "id": "q04",
+      "question": "Which course must be completed first to be ready for Marine Biology, and who runs that course?",
+      "reference": "Marine Biology requires Introductory Chemistry, and Dr. Farah Sheikh is responsible for Introductory Chemistry.",
+      "reference_pages": [
+        2,
+        4
+      ],
+      "category": "two-step",
+      "smoke": false
+    },
+    {
+      "id": "q05",
+      "question": "Who is responsible for the course that Research Methods builds on?",
+      "reference": "Research Methods requires Statistics for Scientists, and Prof. Leela Menon is responsible for it.",
+      "reference_pages": [
+        3,
+        4
+      ],
+      "category": "two-step",
+      "smoke": false
+    },
+    {
+      "id": "q06",
+      "question": "Where do the practicals of the course that Coastal Ecology requires take place?",
+      "reference": "Coastal Ecology requires Marine Biology, whose practicals are held at the Dumas Wet Lab.",
+      "reference_pages": [
+        2,
+        5
+      ],
+      "category": "two-step",
+      "smoke": false
+    },
+    {
+      "id": "q07",
+      "question": "In which building is the lab used by Marine Biology, and which department does it belong to?",
+      "reference": "The Dumas Wet Lab, used by Marine Biology, is in the Block C annexe, which is part of the Department of Marine Sciences.",
+      "reference_pages": [
+        5
+      ],
+      "category": "two-step",
+      "smoke": false
+    },
+    {
+      "id": "q08",
+      "question": "Which courses must be finished, directly or indirectly, before the Marine Ecology Capstone?",
+      "reference": "The Capstone requires Coastal Ecology and Research Methods. Coastal Ecology requires Marine Biology, which requires Introductory Chemistry. Research Methods requires Statistics for Scientists, which requires Introductory Mathematics.",
+      "reference_pages": [
+        1,
+        2,
+        3
+      ],
+      "category": "multi-step",
+      "smoke": true
+    },
+    {
+      "id": "q09",
+      "question": "Who should I ask about the first course in the chain leading to Coastal Ecology?",
+      "reference": "Coastal Ecology requires Marine Biology, which requires Introductory Chemistry; Dr. Farah Sheikh is responsible for Introductory Chemistry.",
+      "reference_pages": [
+        2,
+        4
+      ],
+      "category": "multi-step",
+      "smoke": false
+    },
+    {
+      "id": "q10",
+      "question": "Does a Fisheries Science diploma excuse a student from the course before Marine Biology?",
+      "reference": "Yes. Marine Biology requires Introductory Chemistry, and holders of a Fisheries Science diploma are exempt from Introductory Chemistry.",
+      "reference_pages": [
+        2,
+        6
+      ],
+      "category": "multi-step",
+      "smoke": false
+    },
+    {
+      "id": "q11",
+      "question": "Where are the practicals of the course that comes before Marine Biology held?",
+      "reference": "Marine Biology requires Introductory Chemistry, whose practicals are held at the Block A Chemistry Laboratory.",
+      "reference_pages": [
+        2,
+        5
+      ],
+      "category": "multi-step",
+      "smoke": false
+    },
+    {
+      "id": "q12",
+      "question": "What does Introductory Mathematics need before it can be taken?",
+      "reference": "Introductory Mathematics has no prerequisite.",
+      "reference_pages": [
+        3
+      ],
+      "category": "single-hop",
+      "smoke": false
+    },
+    {
+      "id": "q13",
+      "question": "What is the fee for the Marine Ecology Capstone?",
+      "reference": "The catalogue does not give any fees.",
+      "reference_pages": [],
+      "category": "unanswerable",
+      "smoke": false,
+      "unanswerable": true
+    },
+    {
+      "id": "q14",
+      "question": "Who teaches Introductory Mathematics?",
+      "reference": "The catalogue does not name anyone responsible for Introductory Mathematics.",
+      "reference_pages": [],
+      "category": "unanswerable",
+      "smoke": false,
+      "unanswerable": true
+    },
+    {
+      "id": "q15",
+      "question": "Which course does Dr. Nandini Joshi's Capstone replace?",
+      "reference": "The catalogue does not say that the Capstone replaces any course.",
+      "reference_pages": [],
+      "category": "unanswerable",
+      "smoke": false,
+      "unanswerable": true
+    }
+  ]
+}

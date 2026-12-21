@@ -5,7 +5,8 @@ import { ChatPage } from "@/features/chats/page";
 import { useProject } from "@/features/projects/hooks/useProjects";
 
 function NamedChatPage({ projectId }: { projectId: string }) {
-  return <ChatPage projectName={useProject(projectId).data?.name} />;
+  const project = useProject(projectId).data;
+  return <ChatPage projectName={project?.name} strategy={project?.default_strategy} />;
 }
 
 export function ChatRoute() {

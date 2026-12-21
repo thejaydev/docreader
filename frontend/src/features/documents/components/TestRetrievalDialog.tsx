@@ -10,11 +10,31 @@ import { describeRequestFailure } from "@/lib/api/failureMessage";
 import type { Strategy } from "@/lib/strategy";
 
 import { useSearchProject } from "../hooks/useDocuments";
+import type { GraphTraceData } from "../schemas";
 
 const MAX_QUERY_LENGTH = 1000;
 
 function describeRank(rank: number | null): string {
   return rank === null ? "not found" : `#${rank.toString()}`;
+}
+
+function GraphTrace({ trace }: { trace: GraphTraceData }) {
+  if (trace.seeds.length === 0)
+    return <p className="text-sm">No entity in this question matches the graph.</p>;
+  return (
+    <div className="space-y-1 border-2 border-dashed border-foreground p-3 text-sm">
+      <p className="font-bold">{`Found in the question: ${trace.seeds.join(", ")}`}</p>
+      <p className="text-xs font-bold uppercase">Path walked</p>
+      <ul className="space-y-0.5 text-xs">
+        {trace.edges.map((edge, index) => (
+          // The same relationship can be read from two pages, so the position tells them apart.
+          <li key={index} className="break-words">
+            {`${edge.source} —${edge.relation}→ ${edge.target} · ${edge.hops.toString()} ${edge.hops === 1 ? "step" : "steps"}`}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 /** Shows which chunks a question would find. No answer is written. */
@@ -32,6 +52,7 @@ export function TestRetrievalDialog({
   const [strategy, setStrategy] = useState(defaultStrategy);
   const results = search.data?.results;
   const steps = search.data?.steps ?? [];
+  const graph = search.data?.graph ?? null;
 
   return (
     <Dialog
@@ -76,6 +97,7 @@ export function TestRetrievalDialog({
             </p>
           )}
           {steps.length > 0 && <StepList steps={steps} label="What the agent did" />}
+          {graph && <GraphTrace trace={graph} />}
           {results?.length === 0 && (
             <p className="text-sm">No matching chunks. Add a source and wait until it is ready.</p>
           )}
@@ -85,7 +107,9 @@ export function TestRetrievalDialog({
               <p className="text-xs font-bold break-words">
                 {`${hit.document_name} · page ${hit.page.toString()}`}
                 {hit.distance === null
-                  ? " · read whole"
+                  ? graph
+                    ? " · found through the graph"
+                    : " · read whole"
                   : ` · distance ${hit.distance.toFixed(3)} · meaning ${describeRank(hit.semantic_rank)} · keyword ${describeRank(hit.keyword_rank)}`}
                 {hit.rerank_score !== null && ` · rerank ${hit.rerank_score.toFixed(2)}`}
               </p>

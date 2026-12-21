@@ -19,6 +19,9 @@ from app.db.models import (
     ChatMessage,
     ChatSession,
     Document,
+    GraphBuild,
+    GraphEntity,
+    GraphRelation,
     IndexVersion,
     Job,
     PasswordResetToken,
@@ -31,6 +34,7 @@ from app.db.models import (
 )
 from tests.fakes.chats import InMemoryChats
 from tests.fakes.documents import InMemoryDocuments, InMemoryJobs
+from tests.fakes.graphs import InMemoryGraphs
 from tests.fakes.messages import InMemoryMessages
 from tests.fakes.projects import InMemoryProjects
 
@@ -100,6 +104,9 @@ class InMemoryAuthStore:
         self.jobs: dict[uuid.UUID, Job] = {}
         self.chats: dict[uuid.UUID, ChatSession] = {}
         self.messages: dict[uuid.UUID, ChatMessage] = {}
+        self.graph_builds: dict[uuid.UUID, GraphBuild] = {}
+        self.graph_entities: dict[uuid.UUID, GraphEntity] = {}
+        self.graph_relations: dict[uuid.UUID, GraphRelation] = {}
         self.fail_commit = False
         self.unavailable = False
         self.commit_count = 0
@@ -219,6 +226,9 @@ class InMemoryAuthStore:
             "jobs": [(j, _values(j)) for j in self.jobs.values()],
             "chats": [(c, _values(c)) for c in self.chats.values()],
             "messages": [(m, _values(m)) for m in self.messages.values()],
+            "builds": [(b, _values(b)) for b in self.graph_builds.values()],
+            "entities": [(e, _values(e)) for e in self.graph_entities.values()],
+            "facts": [(r, _values(r)) for r in self.graph_relations.values()],
         }
 
     def restore(self, snapshot: dict[str, list[tuple[Any, dict[str, Any]]]]) -> None:
@@ -236,6 +246,9 @@ class InMemoryAuthStore:
             + snapshot["jobs"]
             + snapshot["chats"]
             + snapshot["messages"]
+            + snapshot["builds"]
+            + snapshot["entities"]
+            + snapshot["facts"]
         ):
             _restore(row, values)
         self.users = {row.id: row for row, _ in snapshot["users"]}
@@ -251,6 +264,9 @@ class InMemoryAuthStore:
         self.jobs = {row.id: row for row, _ in snapshot["jobs"]}
         self.chats = {row.id: row for row, _ in snapshot["chats"]}
         self.messages = {row.id: row for row, _ in snapshot["messages"]}
+        self.graph_builds = {row.id: row for row, _ in snapshot["builds"]}
+        self.graph_entities = {row.id: row for row, _ in snapshot["entities"]}
+        self.graph_relations = {row.id: row for row, _ in snapshot["facts"]}
 
 
 class _Users:
@@ -419,6 +435,7 @@ class InMemoryUnitOfWork:
         self.jobs = InMemoryJobs(store)
         self.chats = InMemoryChats(store)
         self.messages = InMemoryMessages(store)
+        self.graphs = InMemoryGraphs(store)
 
     def __enter__(self) -> Self:
         if self._store.unavailable:

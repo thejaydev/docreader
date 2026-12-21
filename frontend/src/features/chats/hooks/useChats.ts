@@ -1,8 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { Strategy } from "@/lib/strategy";
-
-import { createChat, deleteChat, getChat, listChats, renameChat, setChatStrategy } from "../api";
+import { createChat, deleteChat, getChat, listChats, renameChat } from "../api";
 import type { Chat } from "../schemas";
 
 const listKey = (projectId: string) => ["chats", "list", projectId] as const;
@@ -41,17 +39,6 @@ export function useRenameChat(chat: Chat) {
     mutationFn: (title: string) => renameChat(chat.id, title),
     onSuccess: (renamed) => {
       queryClient.setQueryData(detailKey(chat.id), renamed);
-      return queryClient.invalidateQueries({ queryKey: listKey(chat.project_id) });
-    },
-  });
-}
-
-export function useSetChatStrategy(chat: Chat) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (strategy: Strategy) => setChatStrategy(chat.id, strategy),
-    onSuccess: (changed) => {
-      queryClient.setQueryData(detailKey(chat.id), changed);
       return queryClient.invalidateQueries({ queryKey: listKey(chat.project_id) });
     },
   });

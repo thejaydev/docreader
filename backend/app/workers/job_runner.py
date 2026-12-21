@@ -3,6 +3,7 @@
 import logging
 import threading
 
+from app.services.graph_build import GraphBuildService
 from app.services.ingestion import IngestionService
 
 logger = logging.getLogger(__name__)
@@ -14,19 +15,30 @@ STOP_WAIT_SECONDS = 30.0
 class JobRunner:
     """Runs one server process's queue; several processes would need a shared recovery rule."""
 
-    def __init__(self, ingestion: IngestionService) -> None:
+    def __init__(
+        self, ingestion: IngestionService, graph_builds: GraphBuildService | None = None
+    ) -> None:
         self._ingestion = ingestion
+        self._graph_builds = graph_builds
         self._wake = threading.Event()
         self._stopping = threading.Event()
         self._thread: threading.Thread | None = None
 
     def recover(self) -> None:
         self._ingestion.recover()
+        if self._graph_builds is not None:
+            self._graph_builds.recover()
 
     def run_pending(self) -> None:
-        """Index everything that is queued, in the calling thread."""
-        while not self._stopping.is_set() and self._ingestion.run_next():
+        """Index and build everything that is queued, in the calling thread."""
+        while not self._stopping.is_set() and self._run_one():
             pass
+
+    def _run_one(self) -> bool:
+        # Indexing first: a graph is built from chunks that indexing has to finish.
+        if self._ingestion.run_next():
+            return True
+        return self._graph_builds is not None and self._graph_builds.run_next()
 
     def wake(self) -> None:
         self._wake.set()

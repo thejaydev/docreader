@@ -202,7 +202,7 @@ def test_two_users_may_use_the_same_name(owner: TestClient, stranger: TestClient
     create(stranger)
 
 
-@pytest.mark.parametrize("strategy", ["graph", "hybrid_rerank"])
+@pytest.mark.parametrize("strategy", ["hybrid_rerank"])
 def test_a_strategy_that_is_not_built_yet_is_refused(owner: TestClient, strategy: str) -> None:
     response = owner.post(PROJECTS, json={**SETTINGS, "name": THESIS, "default_strategy": strategy})
 

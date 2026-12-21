@@ -1,0 +1,11 @@
+# Workshop: pip install -r requirements.txt   (Python 3.10+)
+pypdf
+langchain-text-splitters
+sentence-transformers
+chromadb
+langchain-core
+langchain-ollama
+ragas==0.4.4
+openai
+streamlit
+python-dotenv

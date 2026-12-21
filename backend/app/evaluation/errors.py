@@ -91,3 +91,9 @@ class QuestionPagesError(ApiError):
     public_message = (
         "Give answer pages for an answerable question, and none for an unanswerable one."
     )
+
+
+class AnswerModelNotAllowedError(ApiError):
+    status_code = 422
+    code = "answer_model_not_allowed"
+    public_message = "Answers can only be written by one of the models this server is set up with."

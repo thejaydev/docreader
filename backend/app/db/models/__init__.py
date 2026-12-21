@@ -2,6 +2,7 @@ from app.db.models.auth_event import AuthEvent
 from app.db.models.chat_message import ChatMessage
 from app.db.models.chat_session import ChatSession
 from app.db.models.document import Document
+from app.db.models.graph import GraphBuild, GraphEntity, GraphRelation
 from app.db.models.index_version import IndexVersion
 from app.db.models.job import Job
 from app.db.models.password_reset_token import PasswordResetToken
@@ -17,6 +18,9 @@ __all__ = [
     "ChatMessage",
     "ChatSession",
     "Document",
+    "GraphBuild",
+    "GraphEntity",
+    "GraphRelation",
     "IndexVersion",
     "Job",
     "PasswordResetToken",

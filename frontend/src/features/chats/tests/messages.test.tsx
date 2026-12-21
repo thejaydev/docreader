@@ -29,6 +29,7 @@ const question: Message = {
   content: QUESTION,
   status: "complete",
   error_code: null,
+  strategy: null,
   sources: [],
   steps: [],
   created_at: "2026-12-20T09:00:00Z",
@@ -231,6 +232,30 @@ describe("Conversation", () => {
 
     expect(await screen.findByText(/Forty metres/)).toBeInTheDocument();
     expect(asked).toEqual([{ content: QUESTION }, { content: QUESTION }]);
+  });
+
+  it("tells the user to build the graph when Graph RAG has none", async () => {
+    serveHistory([]);
+    server.use(
+      http.post(MESSAGES, () =>
+        stream([
+          sse("question", question),
+          sse("error", {
+            code: "graph_not_ready",
+            message: "No graph.",
+            answer: answerWith("", { status: "failed", error_code: "graph_not_ready" }),
+          }),
+        ]),
+      ),
+    );
+    const { user } = await setup();
+    await send(user);
+
+    expect(await screen.findByText(/no knowledge graph yet/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to Sources" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("tab=sources"),
+    );
   });
 
   it("keeps the question when the server refuses it", async () => {

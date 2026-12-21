@@ -79,6 +79,14 @@ class StartRunRequest(BaseModel):
     with_answers: bool = False
     with_ragas: bool = False
     strategy: Strategy = Strategy.SIMPLE
+    # One of the configured models; unset uses the strategy's own (the graph model for Graph RAG).
+    answer_model: str | None = Field(default=None, min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def a_model_needs_answers(self) -> Self:
+        if self.answer_model is not None and not self.with_answers:
+            raise ValueError("An answer model can only be chosen for a run with answers.")
+        return self
 
     @model_validator(mode="after")
     def overlap_fits_the_chunk(self) -> Self:

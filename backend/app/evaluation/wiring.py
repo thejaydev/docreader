@@ -54,6 +54,8 @@ def add_evaluation(
         ollama,
         judge,
         answer_model=settings.answer_model,
+        graph_model=settings.graph_model_name,
+        graph_seed_min_similarity=settings.graph_seed_min_similarity,
         context_tokens=settings.ollama_context_tokens,
         agent=Agent(
             ollama,

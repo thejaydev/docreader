@@ -1,11 +1,10 @@
 import uuid
 from datetime import datetime
-from typing import Annotated, Self
+from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict
 
 from app.constants.chats import DEFAULT_CHAT_TITLE, MAX_CHAT_TITLE_LENGTH
-from app.constants.projects import Strategy
 from app.schemas.common import StrictRequest
 from app.schemas.projects import reject_unsafe
 
@@ -27,14 +26,7 @@ class CreateChatRequest(StrictRequest):
 
 
 class UpdateChatRequest(StrictRequest):
-    title: ChatTitle | None = None
-    strategy: Strategy | None = None
-
-    @model_validator(mode="after")
-    def something_changes(self) -> Self:
-        if self.title is None and self.strategy is None:
-            raise ValueError("give a title or a strategy")
-        return self
+    title: ChatTitle
 
 
 class ChatResponse(BaseModel):
@@ -43,6 +35,5 @@ class ChatResponse(BaseModel):
     id: uuid.UUID
     project_id: uuid.UUID
     title: str
-    strategy: Strategy
     created_at: datetime
     updated_at: datetime

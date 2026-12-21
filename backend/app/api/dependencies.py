@@ -20,6 +20,8 @@ from app.services.agent_service import AgentService
 from app.services.auth import AuthService
 from app.services.chats import ChatService
 from app.services.documents import DocumentService
+from app.services.graph_build import GraphBuildService
+from app.services.graph_search import GraphSearchService
 from app.services.mail_health import MailHealth
 from app.services.messages import MessageService
 from app.services.password_reset import PasswordResetMailer, PasswordResetService
@@ -90,6 +92,14 @@ def get_agent_service(request: Request) -> AgentService:
     return cast(AgentService, request.app.state.agent_service)
 
 
+def get_graph_build_service(request: Request) -> GraphBuildService:
+    return cast(GraphBuildService, request.app.state.graph_build_service)
+
+
+def get_graph_search_service(request: Request) -> GraphSearchService:
+    return cast(GraphSearchService, request.app.state.graph_search_service)
+
+
 def get_job_runner(request: Request) -> JobRunner:
     return cast(JobRunner, request.app.state.job_runner)
 
@@ -143,6 +153,8 @@ StatsServiceDep = Annotated[StatsService, Depends(get_stats_service)]
 DocumentServiceDep = Annotated[DocumentService, Depends(get_document_service)]
 AgentServiceDep = Annotated[AgentService, Depends(get_agent_service)]
 SearchServiceDep = Annotated[SearchService, Depends(get_search_service)]
+GraphBuildServiceDep = Annotated[GraphBuildService, Depends(get_graph_build_service)]
+GraphSearchServiceDep = Annotated[GraphSearchService, Depends(get_graph_search_service)]
 JobRunnerDep = Annotated[JobRunner, Depends(get_job_runner)]
 LimitersDep = Annotated[RateLimiters, Depends(get_limiters)]
 MailHealthDep = Annotated[MailHealth, Depends(get_mail_health)]

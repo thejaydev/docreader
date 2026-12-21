@@ -7,6 +7,7 @@ from app.api.dependencies import (
     AgentServiceDep,
     CurrentUser,
     DocumentServiceDep,
+    GraphSearchServiceDep,
     JobRunnerDep,
     LimitersDep,
     SearchServiceDep,
@@ -37,6 +38,7 @@ from app.schemas.documents import (
     SearchResponse,
     UploadLimitsResponse,
 )
+from app.schemas.graph import GraphEdgeResponse, GraphNodeResponse, GraphTraceResponse
 from app.services.documents import DocumentView
 
 router = APIRouter(tags=["documents"], dependencies=[Depends(limit_api_calls)])
@@ -206,10 +208,21 @@ def search_project(
     user: CurrentUser,
     search: SearchServiceDep,
     agent: AgentServiceDep,
+    graph: GraphSearchServiceDep,
     limiters: LimitersDep,
 ) -> SearchResponse:
     """The chunks a question would retrieve from this project; no answer is generated."""
     strategy = search.strategy_of(user.id, project_id, body.strategy)
+    if strategy == Strategy.GRAPH:
+        found = graph.search(owner_id=user.id, project_id=project_id, question=body.query)
+        return SearchResponse(
+            results=[SearchHitResponse.model_validate(hit) for hit in found.hits],
+            graph=GraphTraceResponse(
+                seeds=found.seeds,
+                nodes=[GraphNodeResponse.model_validate(n) for n in found.nodes],
+                edges=[GraphEdgeResponse.model_validate(e) for e in found.edges],
+            ),
+        )
     if strategy != Strategy.AGENTIC:
         hits = search.search(
             owner_id=user.id,

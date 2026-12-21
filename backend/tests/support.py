@@ -8,6 +8,7 @@ from typing import Any, NoReturn
 
 from app.core.errors import (
     DatabaseUnavailableError,
+    EmbeddingModelMissingError,
     OllamaUnavailableError,
     VectorStoreUnavailableError,
 )
@@ -62,6 +63,10 @@ class FakeOllama:
         self.verdicts: list[str] = []
         self.drafts: list[str] = []
         self.json_calls: list[list[PromptMessage]] = []
+        # For the graph: a reply for each passage holding the given phrase; others find nothing.
+        self.extractions: dict[str, str] = {}
+        self.extraction_models: list[str] = []
+        self.extraction_down = False
 
     def chat_json(
         self,
@@ -71,8 +76,17 @@ class FakeOllama:
         schema: dict[str, Any],
         context_tokens: int,
     ) -> str:
-        replies = self.verdicts if "supported" in schema["properties"] else self.choices
         self.json_calls.append(messages)
+        if "entities" in schema["properties"]:
+            self.extraction_models.append(model)
+            if self.extraction_down:
+                raise OllamaUnavailableError("Ollama stopped answering.")
+            passage = messages[-1]["content"]
+            return next(
+                (reply for phrase, reply in self.extractions.items() if phrase in passage),
+                '{"entities": [], "relations": []}',
+            )
+        replies = self.verdicts if "supported" in schema["properties"] else self.choices
         if not replies:
             raise OllamaUnavailableError("Ollama stopped answering.")
         return replies.pop(0)
@@ -211,6 +225,15 @@ class FakeEmbedder:
             vector[int(hashlib.sha256(word.encode()).hexdigest(), 16) % self.size] += 1
         length = math.sqrt(sum(value * value for value in vector)) or 1.0
         return [value / length for value in vector]
+
+
+class BrokenEmbedder:
+    """An embedding model that is not installed."""
+
+    model_name = "sentence-transformers/all-MiniLM-L6-v2"
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        raise EmbeddingModelMissingError(f"{self.model_name} is not downloaded.")
 
 
 class FakeReranker:

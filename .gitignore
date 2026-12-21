@@ -39,3 +39,4 @@ frontend/coverage/
 .claude/settings.local.json
 .DS_Store
 Thumbs.db
+*/chroma_db

@@ -1,33 +1,15 @@
-import { useToast } from "@/components/toast/toast";
-import { StrategySelect } from "@/components/ui/StrategySelect";
-import { describeRequestFailure } from "@/lib/api/failureMessage";
+import { STRATEGY_LABELS } from "@/lib/strategy";
+import type { Strategy } from "@/lib/strategy";
 
-import { useSetChatStrategy } from "../hooks/useChats";
-import type { Chat } from "../schemas";
-
-/** How this chat finds passages, from the next question on. */
-export function ChatStrategy({ chat }: { chat: Chat }) {
-  const toasts = useToast();
-  const change = useSetChatStrategy(chat);
-
+/** How this project finds passages. It is a project setting, so it is only shown here. */
+export function ChatStrategy({ strategy }: { strategy: Strategy | undefined }) {
+  if (!strategy) return null;
   return (
-    <div className="w-44 shrink-0">
-      <StrategySelect
-        className="text-sm"
-        value={change.isPending ? change.variables : chat.strategy}
-        disabled={change.isPending}
-        onChange={(strategy) => {
-          change.mutate(strategy, {
-            onError: (error) => {
-              toasts.show({
-                id: "chat-strategy-failed",
-                kind: "error",
-                ...describeRequestFailure(error),
-              });
-            },
-          });
-        }}
-      />
-    </div>
+    <p
+      className="shrink-0 border border-border px-2 py-1 text-xs"
+      title="Set in the project's settings"
+    >
+      {STRATEGY_LABELS[strategy]}
+    </p>
   );
 }

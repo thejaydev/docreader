@@ -38,7 +38,7 @@ def test_the_settings_and_the_allowed_limits_can_be_read(
             "top_k": {"min": 1, "max": 10},
             "temperature": {"min": 0.0, "max": 1.0},
         },
-        "strategies": ["simple", "hybrid", "agentic"],
+        "strategies": ["simple", "hybrid", "agentic", "graph"],
     }
 
 

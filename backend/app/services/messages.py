@@ -16,6 +16,7 @@ from app.constants.chats import (
 from app.constants.projects import Strategy
 from app.core.errors import (
     ChatNotFoundError,
+    GraphNotReadyError,
     OllamaUnavailableError,
     SearchUnavailableError,
     StrategyUnavailableError,
@@ -26,6 +27,7 @@ from app.repositories.protocols import AuthUnitOfWork, UnitOfWorkFactory
 from app.services.agent import AgentOutcome
 from app.services.agent_service import AgentService
 from app.services.cursors import decode_cursor, encode_cursor
+from app.services.graph_search import GraphSearchService
 from app.services.prompts import (
     REFUSAL_ANSWER,
     SMALL_TALK_PROMPT,
@@ -39,6 +41,7 @@ from app.services.search import SearchHit, SearchService
 
 logger = logging.getLogger(__name__)
 
+NO_GRAPH_MATCH_ANSWER = "Nothing in this project's graph matches that question."
 NO_SOURCES_ANSWER = (
     "There is nothing to search yet. Add a source to this project and wait until it is ready."
 )
@@ -46,7 +49,8 @@ ERROR_MESSAGES = {
     "model_unavailable": "The local model is not responding. Check that Ollama is running.",
     "search_unavailable": "Search is not available right now.",
     "answer_failed": "The answer could not be finished.",
-    "strategy_unavailable": "This chat's retrieval strategy is not available on this server.",
+    "graph_not_ready": "This project has no graph yet. Build it from the Sources tab first.",
+    "strategy_unavailable": "This project's retrieval strategy is not available on this server.",
 }
 # A model that ignores the instruction is cut off rather than waited for.
 TITLE_REPLY_LIMIT = 200
@@ -93,6 +97,8 @@ class MessageService:
         clock: Callable[[], datetime],
         min_rerank_score: float | None = None,
         agent: AgentService | None = None,
+        graph: GraphSearchService | None = None,
+        graph_model: str | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._search = search
@@ -103,6 +109,8 @@ class MessageService:
         self._max_distance = max_distance
         self._min_rerank_score = min_rerank_score
         self._agent = agent
+        self._graph = graph
+        self._graph_model = graph_model or model
         self._clock = clock
 
     def list_messages(
@@ -140,7 +148,8 @@ class MessageService:
                 chat.title = stand_in_title
             chat.updated_at = now
             project_id = chat.project_id
-            strategy = Strategy(chat.strategy)
+            strategy = _project_strategy(uow, owner_id, chat)
+            answer.strategy = strategy.value
             uow.commit()
         history = [
             PromptMessage(role=m.role, content=m.content)
@@ -165,6 +174,8 @@ class MessageService:
                 status = yield from self._search_reply(exchange, written, sources)
         except OllamaUnavailableError:
             status, error_code = MessageStatus.FAILED, "model_unavailable"
+        except GraphNotReadyError:
+            status, error_code = MessageStatus.FAILED, "graph_not_ready"
         except SearchUnavailableError:
             status, error_code = MessageStatus.FAILED, "search_unavailable"
         except StrategyUnavailableError:
@@ -202,16 +213,13 @@ class MessageService:
     ) -> Generator[StreamEvent, None, MessageStatus]:
         """One search, then the answer written piece by piece."""
         small_talk = is_small_talk(exchange.question.content)
-        hits = (
-            []
-            if small_talk or exchange.strategy == Strategy.AGENTIC
-            else self._search.search(
-                owner_id=exchange.owner_id,
-                project_id=exchange.project_id,
-                query=exchange.question.content,
-                strategy=exchange.strategy,
-            )
-        )
+        found = self._find_passages(exchange, small_talk)
+        if found is None:
+            written.append(NO_GRAPH_MATCH_ANSWER)
+            yield StreamEvent("sources", sources=sources)
+            yield StreamEvent("token", text=NO_GRAPH_MATCH_ANSWER)
+            return MessageStatus.COMPLETE
+        hits = found
         unrelated = nothing_relevant(hits, self._max_distance, self._min_rerank_score)
         if unrelated:
             hits = []
@@ -229,6 +237,24 @@ class MessageService:
             written.append(piece)
             yield StreamEvent("token", text=piece)
         return MessageStatus.COMPLETE
+
+    def _find_passages(self, exchange: Exchange, small_talk: bool) -> list[SearchHit] | None:
+        """The passages for a question; None when the graph names nothing the question mentions."""
+        if small_talk or exchange.strategy == Strategy.AGENTIC:
+            return []
+        if exchange.strategy == Strategy.GRAPH and self._graph:
+            result = self._graph.search(
+                owner_id=exchange.owner_id,
+                project_id=exchange.project_id,
+                question=exchange.question.content,
+            )
+            return result.hits or None
+        return self._search.search(
+            owner_id=exchange.owner_id,
+            project_id=exchange.project_id,
+            query=exchange.question.content,
+            strategy=exchange.strategy,
+        )
 
     def _agent_reply(
         self,
@@ -297,8 +323,9 @@ class MessageService:
                 PromptMessage(role="user", content=question_with_sources(question, hits)),
             ]
         )
+        model = self._graph_model if exchange.strategy == Strategy.GRAPH else self._model
         yield from self._ollama.chat_stream(
-            self._model, messages, temperature=temperature, context_tokens=self._context_tokens
+            model, messages, temperature=temperature, context_tokens=self._context_tokens
         )
 
     def _write_title(self, exchange: Exchange) -> None:
@@ -361,6 +388,13 @@ def _owned(uow: AuthUnitOfWork, owner_id: uuid.UUID, chat_id: uuid.UUID) -> Chat
     return chat
 
 
+def _project_strategy(uow: AuthUnitOfWork, owner_id: uuid.UUID, chat: ChatSession) -> Strategy:
+    project = uow.projects.get(chat.project_id, owner_id)
+    if project is None:
+        raise ChatNotFoundError(f"No project for chat {chat.id}.")
+    return Strategy(project.default_strategy)
+
+
 def _message(
     chat_id: uuid.UUID, role: MessageRole, status: MessageStatus, content: str, now: datetime
 ) -> ChatMessage:
@@ -371,6 +405,7 @@ def _message(
         content=content,
         status=status.value,
         error_code=None,
+        strategy=None,
         sources=[],
         steps=[],
         created_at=now,

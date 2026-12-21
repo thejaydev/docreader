@@ -20,11 +20,13 @@ from app.evaluation.citations import check_citations
 from app.evaluation.constants import ACTIVE_STATES, MAX_LISTED_RUNS, RunState
 from app.evaluation.datasets import Case, Dataset
 from app.evaluation.errors import (
+    AnswerModelNotAllowedError,
     JudgeUnavailableError,
     RunFinishedError,
     RunNotFoundError,
     SetNotApprovedError,
 )
+from app.evaluation.graph_runs import GraphEmptyError, RunGraph, build_run_graph
 from app.evaluation.judge import METRICS, Judge, JudgeSample
 from app.evaluation.models import EvalResult, EvalRun
 from app.evaluation.page_metrics import PageScores, score_pages
@@ -210,6 +212,8 @@ class RunService:
         judge: Judge | None,
         *,
         answer_model: str,
+        graph_model: str,
+        graph_seed_min_similarity: float,
         context_tokens: int,
         max_distance: float | None = None,
         reranker: Reranker | None = None,
@@ -226,6 +230,9 @@ class RunService:
         self._ollama = ollama
         self._judge = judge
         self._answer_model = answer_model
+        self._graph_model = graph_model
+        self._graph_seed_min_similarity = graph_seed_min_similarity
+        self._graphs: dict[uuid.UUID, RunGraph] = {}
         self._context_tokens = context_tokens
         self._max_distance = max_distance
         self._reranker = reranker
@@ -246,8 +253,10 @@ class RunService:
         with_answers: bool = False,
         with_ragas: bool = False,
         strategy: Strategy = Strategy.SIMPLE,
+        answer_model: str | None = None,
     ) -> EvalRun:
         self._strategies.require(strategy)
+        chosen_model = self._chosen_answer_model(strategy, answer_model)
         reranks = strategy == Strategy.HYBRID_RERANK and with_answers
         dataset = self.sets.get(dataset_id)
         if not dataset.approved:
@@ -264,12 +273,14 @@ class RunService:
             embedding_model=self._embedder.model_name,
             state=RunState.QUEUED.value,
             with_answers=with_answers,
-            # The agent checks its own drafts instead of using a cut-off.
+            # The agent checks its own drafts, and a graph has no distance to cut off at.
             max_distance=(
-                self._max_distance if with_answers and strategy != Strategy.AGENTIC else None
+                self._max_distance
+                if with_answers and strategy not in (Strategy.AGENTIC, Strategy.GRAPH)
+                else None
             ),
             min_rerank_score=self._min_rerank_score if reranks else None,
-            answer_model=self._answer_model if with_answers else None,
+            answer_model=chosen_model if with_answers else None,
             with_ragas=with_ragas,
             judge_model=judge_model,
             judged_cases=0,
@@ -279,6 +290,14 @@ class RunService:
         )
         self._store.add_run(run)
         return run
+
+    def _chosen_answer_model(self, strategy: Strategy, requested: str | None) -> str:
+        """The requested model if this server uses it; as in chat, Graph RAG defaults to its own."""
+        if requested is None:
+            return self._graph_model if strategy == Strategy.GRAPH else self._answer_model
+        if requested not in (self._answer_model, self._graph_model):
+            raise AnswerModelNotAllowedError(f"Model {requested} is not configured for answers.")
+        return requested
 
     def list_runs(self) -> list[ScoredRun]:
         return [self._scored(run) for run in self._store.list_runs(MAX_LISTED_RUNS)]
@@ -340,6 +359,8 @@ class RunService:
             self._finish(run, RunState.FAILED, "search_unavailable")
         except StrategyUnavailableError:
             self._finish(run, RunState.FAILED, "strategy_unavailable")
+        except GraphEmptyError:
+            self._finish(run, RunState.FAILED, "graph_empty")
         except OllamaUnavailableError, JudgeUnavailableError:
             self._finish(run, RunState.FAILED, "model_unavailable")
         except Exception as error:  # the worker boundary: the run must not stay running
@@ -418,6 +439,15 @@ class RunService:
                     for chunk, embedding in zip(batch, embeddings, strict=True)
                 ]
             )
+        if run.strategy == Strategy.GRAPH:
+            self._graphs[run.id] = build_run_graph(
+                run_id=run.id,
+                title=dataset.title,
+                chunks=chunks,
+                ollama=self._ollama,
+                model=self._graph_model,
+                context_tokens=self._context_tokens,
+            )
 
     def _score(self, run: EvalRun, position: int, case: Case) -> EvalResult:
         steps: list[dict[str, Any]] = []
@@ -461,16 +491,22 @@ class RunService:
             if outcome is not None:
                 self._keep(result, outcome.answer, outcome.hits)
                 result.seconds = worked
-            elif nothing_relevant(matches, run.max_distance, run.min_rerank_score):
+            elif (run.strategy == Strategy.GRAPH and not matches) or nothing_relevant(
+                matches, run.max_distance, run.min_rerank_score
+            ):
                 # As in chat: nothing is close enough, so the model is not asked.
                 result.answer, result.cited_pages, result.citations_valid = REFUSAL_ANSWER, [], True
             else:
-                self._answer(result, case.question, matches)
+                self._answer(result, case.question, matches, run.answer_model or self._answer_model)
             result.refused = is_refusal(result.answer or "")
         return result
 
     def _retrieve(self, run: EvalRun, query: str, strategy: Strategy) -> list[SearchHit]:
         """Search the run's own passages, shaped like the chat's search results."""
+        if strategy == Strategy.GRAPH:
+            return self._graphs[run.id].passages_for(
+                query, self._embedder, min_similarity=self._graph_seed_min_similarity
+            )
         (vector,) = self._embedder.embed([query])
         matches = retrieve(
             self._vectors,
@@ -508,7 +544,9 @@ class RunService:
                 outcome: AgentOutcome = done.value
                 return outcome
 
-    def _answer(self, result: EvalResult, question: str, hits: list[SearchHit]) -> None:
+    def _answer(
+        self, result: EvalResult, question: str, hits: list[SearchHit], answer_model: str
+    ) -> None:
         """Ask the chat model with the same instructions and source layout the chat uses."""
         messages = [
             PromptMessage(role="system", content=SYSTEM_PROMPT),
@@ -517,7 +555,7 @@ class RunService:
         started = perf_counter()
         answer = "".join(
             self._ollama.chat_stream(
-                self._answer_model,
+                answer_model,
                 messages,
                 temperature=EVALUATION_TEMPERATURE,
                 context_tokens=self._context_tokens,
@@ -545,6 +583,7 @@ class RunService:
         self._store.save_run(run)
 
     def _remove_passages(self, run_id: uuid.UUID) -> None:
+        self._graphs.pop(run_id, None)
         try:
             self._vectors.delete_versions([run_id])
         except VectorStoreUnavailableError:

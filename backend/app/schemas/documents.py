@@ -9,6 +9,7 @@ from app.constants.documents import MAX_QUERY_LENGTH, IndexStatus, JobState, Ver
 from app.constants.projects import Strategy
 from app.schemas.agent import StepResponse
 from app.schemas.common import StrictRequest
+from app.schemas.graph import GraphTraceResponse
 
 
 class JobResponse(BaseModel):
@@ -95,5 +96,7 @@ class SearchHitResponse(BaseModel):
 
 class SearchResponse(BaseModel):
     results: list[SearchHitResponse]
+    # Filled only by the graph strategy.
+    graph: GraphTraceResponse | None = None
     # Filled only by the agentic strategy.
     steps: list[StepResponse] = Field(default_factory=list)

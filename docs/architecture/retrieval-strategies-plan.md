@@ -141,7 +141,7 @@ larger.
 | Endpoint | Change |
 |---|---|
 | `GET /settings/defaults` | `strategies` includes `hybrid_rerank` only when the model is ready |
-| `POST/PATCH /projects`, `PATCH /chat-sessions/{id}`, search, evaluation runs | Accept `hybrid_rerank` when ready, else 422 `strategy_unavailable` |
+| `POST/PATCH /projects`, search, evaluation runs | Accept `hybrid_rerank` when ready, else 422 `strategy_unavailable` |
 | `POST /projects/{id}/search` | Each hit gains `rerank_score` (null for other strategies) |
 | `GET /evaluation/runs...` | Runs gain `min_rerank_score`; passages gain `rerank_score` |
 
@@ -274,7 +274,7 @@ Also tried: requiring a fixed "I could not find that in your documents for: ..."
 answers. It raised two-part answers to 8-10, but 13 of 20 complete single-fact answers then carried
 a false note, so it was removed. A stricter wording gave 1 false note and 5 of 12.
 
-## Phase E: Graph RAG (planned, not built)
+## Phase E: Graph RAG (backend built 2026-12-21; screens and evaluation not yet)
 
 Diagram: `diagrams/graph-rag-flow.drawio`.
 
@@ -287,6 +287,79 @@ The main risk is that `llama3.2:3b` extracts relationships poorly. Before buildi
 synthetic course handbook with prerequisites spread over pages, and compare with a hand-made list
 of the true relationships: how many are found, how many are wrong, how long each chunk takes.
 `qwen2.5:7b` stays the judge only.
+
+#### Step 0 result (2026-12-21, `llama3.2:3b`, 6 passages, 12 true relationships)
+| Rules applied to the reply | Kept | Correct | Missed | Recall |
+|---|---|---|---|---|
+| Strict: both ends must be in the entity list, quote must match exactly | 7 | 4 | 8 | 0.33 |
+| Looser: entities taken from the relationships, quote compared without punctuation | 14 | 7 | 5 | 0.58 |
+
+About 2.4 s per passage; every reply was readable JSON. Of the 7 "wrong" in the looser run, 3 were
+real errors (two with the direction reversed, one misread exception) and 4 were true statements
+outside the list (room, library, canteen, tapes). Direction errors cannot be caught by a check.
+Small sample, one run: a rough indication, not a benchmark.
+
+Same trial with `qwen2.5:7b` (chosen by the user for extraction, and for Graph RAG answers):
+strict rules kept 10, all 10 correct, 2 missed (recall 0.83, precision 1.00); looser rules kept 11,
+10 correct, 1 wrong (misread exemption). About 3.6-4.0 s per passage. Missed: the diploma
+exemption and one "part of". No reversed directions in this run.
+
+#### What was built, and where it differs from this plan
+- Seeds are found by name first (every word of an entity's name in the question). When none is
+  named, up to 3 entities closest in meaning (cosine at least `GRAPH_SEED_MIN_SIMILARITY`, 0.5) are
+  used. Measured with MiniLM: true matches 0.59 to 0.66, unrelated questions at most 0.39. A question
+  close to nothing gets "Nothing in this project's graph matches that question."
+- The same model (`GRAPH_MODEL`, default the judge model `qwen2.5:7b`) builds the graph and writes
+  Graph RAG answers, by the user's decision. Entities come from the relationships kept, and a
+  reply is checked with the strict rules plus a punctuation-insensitive quote match.
+- Evaluation runs support `graph`: the run reads the question set's document with the graph model
+  (in memory, never saved), answers are written by that model, and a question that finds no entity
+  scores zero and is refused.
+- Measured on the sample handbook (26 questions, top 4, real qwen2.5:7b, MiniLM, reranker), 2026-12-21:
+
+  | Strategy | Precision | Recall | F1 | Hit rate | MRR | Wrongly refused |
+  |---|---|---|---|---|---|---|
+  | Hybrid + Rerank | 0.35 | 1.00 | 0.52 | 1.00 | 0.97 | 0 of 20 |
+  | Graph | 0.17 | 0.20 | 0.18 | 0.20 | 0.17 | 16 of 20 |
+
+  Graph found no entity for 17 of 26 questions. The handbook's questions are single-fact lookups
+  ("Who coordinates the programme?"), not chains of relationships, so a graph has little to offer
+  and the question rarely names or resembles an entity. Graph is meant for the two-step questions;
+  the sample set has none, so this run does not show where it helps.
+- A second sample set, `course-catalogue` (6 pages, 15 questions: 3 unanswerable, 6 needing two or
+  three pages), was added for chained questions. Same settings, retrieval only unless noted:
+
+  | Strategy | Precision | Recall | F1 | Hit rate | MRR |
+  |---|---|---|---|---|---|
+  | Simple | 0.38 | 0.93 | 0.52 | 1.00 | 1.00 |
+  | Hybrid | 0.40 | 0.97 | 0.55 | 1.00 | 1.00 |
+  | Hybrid + Rerank | 0.40 | 0.97 | 0.55 | 1.00 | 0.92 |
+  | Graph | 0.47 | 0.83 | 0.59 | 0.92 | 0.75 |
+
+  With answers: Graph refused all 3 unanswerable questions and wrongly refused 2 of 12 answerable
+  ones; Hybrid + Rerank refused none of the 3 unanswerable ones. Graph misses came from questions
+  whose entity is not named ("the course before Marine Biology"). Caution: the catalogue has only 6
+  pages and top-k is 4, so the retrieval strategies see most of it anyway, which flatters them; and
+  answer quality (RAGAS) was not run.
+- RAGAS on `course-catalogue` (12 answerable questions; judge qwen2.5:7b):
+
+  | Metric | Hybrid + Rerank (llama3.2:3b answers) | Graph (qwen2.5:7b answers) |
+  |---|---|---|
+  | Context precision | 0.67 | 0.46 |
+  | Context recall | 0.93 | 0.79 |
+  | Context entity recall | 0.90 | 0.83 |
+  | Noise sensitivity (lower is better) | 0.08 | 0.04 |
+  | Faithfulness | 0.63 | 0.79 |
+  | Response relevancy | 0.46 | 0.65 |
+  | Answer correctness | 0.59 | 0.59 |
+  | Cited / right page | 100% / 100% | 83% / 83% |
+
+  Graph's answers are more faithful and relevant, equally correct, but cited the right page less
+  often, and its retrieved context scored lower. Caution: the answer model differs (qwen vs llama)
+  and qwen is also the judge, so Graph's answer scores may be flattered; with 12 questions the
+  differences of a few hundredths are noise. A fair comparison needs Graph with llama answers, or
+  Hybrid + Rerank with qwen answers.
+- Not yet: the trace of entities found per question.
 
 ### Building the graph
 - Started by the user for a project, as a background job (one model call per chunk).

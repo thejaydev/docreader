@@ -90,6 +90,10 @@ class Settings(BaseSettings):
     # Best rerank score (0 to 1) worth asking the model about. Unset: no cut-off.
     rerank_min_score: float | None = Field(default=None, ge=0, le=1)
     agent_time_limit_seconds: float = Field(default=120, gt=0)
+    # Builds the knowledge graph and writes Graph RAG answers; the judge model when unset.
+    # How close a question must be to an entity's name when it does not spell the name out.
+    graph_seed_min_similarity: float = Field(default=0.5, ge=0, le=1)
+    graph_model: str | None = None
     embed_batch_size: int = Field(default=32, ge=1, le=256)
     default_chunk_size: int = Field(
         default=800, ge=project_limits.MIN_CHUNK_SIZE, le=project_limits.MAX_CHUNK_SIZE
@@ -149,6 +153,11 @@ class Settings(BaseSettings):
         if value and not ORIGIN_PATTERN.fullmatch(value):
             raise ValueError("must look like https://host[:port], with no path")
         return value
+
+    @property
+    def graph_model_name(self) -> str:
+        """The model that builds graphs and answers over them: the judge model unless set."""
+        return self.graph_model or self.judge_model
 
     @property
     def max_upload_bytes(self) -> int:

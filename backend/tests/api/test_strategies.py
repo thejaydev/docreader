@@ -25,10 +25,10 @@ def owner(app: FastAPI, member: User) -> TestClient:
 def test_the_available_strategies_are_listed(owner: TestClient) -> None:
     defaults = owner.get(f"{API}/settings/defaults").json()
 
-    assert defaults["strategies"] == ["simple", "hybrid", "agentic"]
+    assert defaults["strategies"] == ["simple", "hybrid", "agentic", "graph"]
 
 
-@pytest.mark.parametrize("strategy", ["graph", "hybrid_rerank"])
+@pytest.mark.parametrize("strategy", ["hybrid_rerank"])
 def test_an_unbuilt_strategy_is_refused(owner: TestClient, strategy: str) -> None:
     body = {**SETTINGS, "name": "Coastal study", "default_strategy": strategy}
     response = owner.post(PROJECTS, json=body)
@@ -46,29 +46,38 @@ def test_search_says_which_search_found_each_passage(owner: TestClient, app: Fas
     assert plain[0]["semantic_rank"] == 1
     assert plain[0]["keyword_rank"] is None
     assert any(hit["keyword_rank"] == 1 for hit in hybrid)
-    assert owner.post(address, json={"query": "Dumas", "strategy": "graph"}).status_code == 422
+    assert owner.post(address, json={"query": "Dumas", "strategy": "nonsense"}).status_code == 422
 
 
-def test_a_hybrid_project_starts_hybrid_chats(owner: TestClient, app: FastAPI) -> None:
+def test_a_chat_follows_its_projects_strategy(owner: TestClient, app: FastAPI) -> None:
     project_id = indexed_project(owner, app, default_strategy="hybrid")
     chat = new_chat(owner, project_id)
 
     events = dict(ask(owner, chat["id"]))
 
-    assert chat["strategy"] == "hybrid"
+    assert "strategy" not in chat
     assert events["done"]["status"] == "complete"
+    assert events["done"]["strategy"] == "hybrid"
 
 
-def test_an_existing_chat_can_change_its_strategy(owner: TestClient, app: FastAPI) -> None:
+def test_an_older_chat_follows_a_changed_project_strategy(owner: TestClient, app: FastAPI) -> None:
+    project_id = indexed_project(owner, app)
+    chat_id = new_chat(owner, project_id)["id"]
+    first = dict(ask(owner, chat_id))["done"]
+
+    owner.patch(f"{PROJECTS}/{project_id}", json={"default_strategy": "hybrid"})
+    second = dict(ask(owner, chat_id))["done"]
+
+    assert (first["strategy"], second["strategy"]) == ("simple", "hybrid")
+    saved = owner.get(f"{CHATS}/{chat_id}/messages").json()["items"]
+    assert {m["strategy"] for m in saved if m["role"] == "assistant"} == {"simple", "hybrid"}
+    assert all(m["strategy"] is None for m in saved if m["role"] == "user")
+
+
+def test_a_chat_no_longer_takes_its_own_strategy(owner: TestClient, app: FastAPI) -> None:
     chat_id = new_chat(owner, indexed_project(owner, app))["id"]
-    address = f"{CHATS}/{chat_id}"
 
-    changed = owner.patch(address, json={"strategy": "hybrid"}).json()
-
-    assert changed["strategy"] == "hybrid"
-    assert owner.patch(address, json={"strategy": "graph"}).status_code == 422
-    assert owner.patch(address, json={}).status_code == 422
-    assert owner.get(address).json()["strategy"] == "hybrid"
+    assert owner.patch(f"{CHATS}/{chat_id}", json={"strategy": "hybrid"}).status_code == 422
 
 
 RERANK = "hybrid_rerank"
@@ -98,7 +107,7 @@ def test_hybrid_rerank_is_offered_once_there_is_a_reranker(
 
     defaults = client.get(f"{API}/settings/defaults").json()
 
-    assert defaults["strategies"] == ["simple", "hybrid", RERANK, "agentic"]
+    assert defaults["strategies"] == ["simple", "hybrid", RERANK, "agentic", "graph"]
 
 
 def test_a_model_that_is_not_downloaded_is_not_offered(
@@ -110,6 +119,7 @@ def test_a_model_that_is_not_downloaded_is_not_offered(
         "simple",
         "hybrid",
         "agentic",
+        "graph",
     ]
 
 

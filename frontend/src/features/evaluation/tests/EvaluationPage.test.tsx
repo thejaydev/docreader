@@ -137,6 +137,15 @@ describe("EvaluationPage runs", () => {
     expect(within(table).getAllByText("—").length).toBeGreaterThanOrEqual(5);
   });
 
+  it("explains a Graph RAG run that found no relationships", async () => {
+    serve([run({ state: "failed", error_code: "graph_empty", scores: null })]);
+    await setup();
+
+    expect(await runsTable()).toHaveTextContent(
+      "No relationships were found in the question set's document, so there was no graph to search.",
+    );
+  });
+
   it("follows a running run until it finishes", async () => {
     let calls = 0;
     server.use(

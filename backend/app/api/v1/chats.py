@@ -51,10 +51,8 @@ def get_chat(chat_id: uuid.UUID, user: CurrentUser, chats: ChatServiceDep) -> Ch
 def update_chat(
     chat_id: uuid.UUID, body: UpdateChatRequest, user: CurrentUser, chats: ChatServiceDep
 ) -> ChatResponse:
-    """Rename a chat or change its retrieval strategy."""
-    chat = chats.update_chat(
-        owner_id=user.id, chat_id=chat_id, title=body.title, strategy=body.strategy
-    )
+    """Rename a chat. Its retrieval strategy is the project's setting."""
+    chat = chats.update_chat(owner_id=user.id, chat_id=chat_id, title=body.title)
     return ChatResponse.model_validate(chat)
 
 

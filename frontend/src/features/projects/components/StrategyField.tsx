@@ -20,7 +20,7 @@ export function StrategyField({
       <Label htmlFor={id}>Retrieval strategy</Label>
       <StrategySelect id={id} aria-describedby={hintId} value={value} onChange={onChange} />
       <p id={hintId} className="text-xs text-muted-foreground">
-        {STRATEGY_HINTS[value]} New chats use this.
+        {STRATEGY_HINTS[value]} Every chat in this project uses this.
       </p>
     </div>
   );

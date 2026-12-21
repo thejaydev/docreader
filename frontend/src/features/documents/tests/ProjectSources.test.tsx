@@ -260,6 +260,68 @@ describe("TestRetrievalDialog", () => {
     expect(screen.getByText(/page 3 · read whole/i)).toBeInTheDocument();
   });
 
+  describe("with Graph RAG", () => {
+    const hit = {
+      document_id: document_.id,
+      document_name: document_.name,
+      page: 2,
+      text: "Coastal Ecology requires Marine Biology.",
+      distance: null,
+      semantic_rank: null,
+      keyword_rank: null,
+      rerank_score: null,
+    };
+
+    async function askGraph(graph: unknown, results: unknown[]) {
+      server.use(http.post(SEARCH, () => HttpResponse.json({ results, graph })));
+      const view = await setup(
+        <TestRetrievalDialog
+          projectId={PROJECT_ID}
+          defaultStrategy="graph"
+          onClose={() => undefined}
+        />,
+      );
+      await view.user.type(screen.getByLabelText("Question"), "What comes before Coastal Ecology?");
+      await view.user.click(screen.getByRole("button", { name: "Search" }));
+    }
+
+    it("shows the entities found and the path walked above the passages", async () => {
+      await askGraph(
+        {
+          seeds: ["Coastal Ecology"],
+          nodes: [],
+          edges: [
+            {
+              source: "Coastal Ecology",
+              relation: "requires",
+              target: "Marine Biology",
+              document_name: document_.name,
+              page: 2,
+              quote: "Coastal Ecology requires Marine Biology.",
+              hops: 1,
+            },
+          ],
+        },
+        [hit],
+      );
+
+      expect(await screen.findByText("Found in the question: Coastal Ecology")).toBeInTheDocument();
+      expect(
+        screen.getByText("Coastal Ecology —requires→ Marine Biology · 1 step"),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/page 2 · found through the graph/i)).toBeInTheDocument();
+      expect(screen.queryByText(/read whole/i)).not.toBeInTheDocument();
+    });
+
+    it("says when no entity in the question matches the graph", async () => {
+      await askGraph({ seeds: [], nodes: [], edges: [] }, []);
+
+      expect(
+        await screen.findByText("No entity in this question matches the graph."),
+      ).toBeInTheDocument();
+    });
+  });
+
   it("lists what the agent did above what it found", async () => {
     server.use(
       http.post(SEARCH, () =>

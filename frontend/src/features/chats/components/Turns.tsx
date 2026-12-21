@@ -13,6 +13,7 @@ const FAILURES: Record<string, string> = {
   model_unavailable: "The local model isn't responding. Check that Ollama is running.",
   search_unavailable: "Search isn't available right now.",
   strategy_unavailable: "This chat's retrieval strategy isn't available. Choose another.",
+  graph_not_ready: "This project has no knowledge graph yet. Build it from the Sources tab.",
   interrupted: "The server restarted before the answer was finished.",
 };
 
@@ -72,6 +73,11 @@ export function AnswerTurn({ message, projectPath, onRetry }: AnswerTurnProps) {
         <p className="text-sm text-destructive">
           {FAILURES[message.error_code ?? ""] ?? "The answer couldn't be finished."}
         </p>
+      )}
+      {status === "failed" && message.error_code === "graph_not_ready" && (
+        <Link to={`${projectPath}?tab=sources`} className="text-sm underline">
+          Go to Sources
+        </Link>
       )}
       {message.steps.length > 0 && (
         <StepsDisclosure

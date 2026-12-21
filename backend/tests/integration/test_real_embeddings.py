@@ -3,7 +3,10 @@ import math
 import pytest
 
 from app.core.config import Settings
+from app.db.models import GraphEntity
 from app.providers.embeddings import embedding_model_cached, load_embedding_provider
+from app.services.graph_extraction import entity_key
+from app.services.graph_search import closest_entities
 
 pytestmark = pytest.mark.integration
 
@@ -44,3 +47,40 @@ def test_real_model_places_a_paraphrase_closer_than_an_unrelated_sentence(
     )
 
     assert cosine(question, paraphrase) > cosine(question, unrelated)
+
+
+@pytest.mark.parametrize(
+    ("question", "found"),
+    [
+        ("Where is the erosion measured?", ["shoreline erosion"]),
+        ("Who supervises the field visit?", ["field supervisor"]),
+        ("Who is responsible for the water sampling?", ["water sampling kit"]),
+        ("What is the canteen menu?", []),
+        ("hello", []),
+    ],
+)
+def test_the_real_model_finds_entities_by_meaning_and_ignores_unrelated_questions(
+    real_settings: Settings, question: str, found: list[str]
+) -> None:
+    if not embedding_model_cached(real_settings.embedding_model, real_settings.embedding_cache_dir):
+        pytest.skip("Embedding model not cached: run `python -m scripts.prepare_models`")
+    provider = load_embedding_provider(
+        real_settings.embedding_model, real_settings.embedding_cache_dir, "cpu"
+    )
+    names = [
+        "Dumas beach",
+        "shoreline erosion",
+        "water salinity",
+        "field supervisor",
+        "water sampling kit",
+    ]
+    entities = [GraphEntity(key=entity_key(n), name=n, type="topic") for n in names]
+
+    close = closest_entities(
+        provider.embed([question])[0],
+        entities,
+        provider.embed(names),
+        real_settings.graph_seed_min_similarity,
+    )
+
+    assert [e.name for e in close] == found

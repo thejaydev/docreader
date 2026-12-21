@@ -261,6 +261,24 @@ class AnswerModelUnavailableError(ApiError):
     public_message = "The answer model is not available right now."
 
 
+class GraphBusyError(ApiError):
+    status_code = 409
+    code = "graph_busy"
+    public_message = "This project's graph is already being built."
+
+
+class GraphNoSourcesError(ApiError):
+    status_code = 409
+    code = "no_sources"
+    public_message = "Add a source and wait until it is ready before building the graph."
+
+
+class GraphNotReadyError(ApiError):
+    status_code = 409
+    code = "graph_not_ready"
+    public_message = "This project has no graph yet. Build it from the Sources tab first."
+
+
 class ChatNotFoundError(ApiError):
     status_code = 404
     code = "not_found"

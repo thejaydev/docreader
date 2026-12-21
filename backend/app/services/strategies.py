@@ -7,7 +7,7 @@ class StrategyCatalog:
 
     def __init__(self, *, has_reranker: bool = False) -> None:
         extra = (Strategy.HYBRID_RERANK,) if has_reranker else ()
-        self.available = (*ALWAYS_AVAILABLE_STRATEGIES, *extra, Strategy.AGENTIC)
+        self.available = (*ALWAYS_AVAILABLE_STRATEGIES, *extra, Strategy.AGENTIC, Strategy.GRAPH)
 
     def require(self, strategy: Strategy) -> None:
         if strategy not in self.available:

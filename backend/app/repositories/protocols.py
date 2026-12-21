@@ -9,6 +9,9 @@ from app.db.models import (
     ChatMessage,
     ChatSession,
     Document,
+    GraphBuild,
+    GraphEntity,
+    GraphRelation,
     IndexVersion,
     Job,
     PasswordResetToken,
@@ -199,6 +202,38 @@ class MessageRepository(Protocol):
     def streaming(self) -> list[ChatMessage]: ...
 
 
+class GraphRepository(Protocol):
+    def add_build(self, build: GraphBuild) -> None: ...
+
+    def get_build(self, build_id: uuid.UUID) -> GraphBuild | None: ...
+
+    def active_build(self, project_id: uuid.UUID) -> GraphBuild | None: ...
+
+    def latest_build(self, project_id: uuid.UUID) -> GraphBuild | None: ...
+
+    def current_build(self, project_id: uuid.UUID) -> GraphBuild | None:
+        """The newest finished graph, the only one questions are answered from."""
+        ...
+
+    def claim_next(self, now: datetime) -> GraphBuild | None: ...
+
+    def running(self) -> list[GraphBuild]: ...
+
+    def add_entities(self, entities: list[GraphEntity]) -> None: ...
+
+    def add_relations(self, relations: list[GraphRelation]) -> None: ...
+
+    def entities_of(self, build_id: uuid.UUID) -> list[GraphEntity]: ...
+
+    def relations_of(self, build_id: uuid.UUID) -> list[GraphRelation]: ...
+
+    def relations_page(
+        self, build_id: uuid.UUID, limit: int, after: ListPosition | None
+    ) -> list[GraphRelation]: ...
+
+    def delete_builds_except(self, project_id: uuid.UUID, keep_id: uuid.UUID) -> None: ...
+
+
 class AuthUnitOfWork(Protocol):
     """One database transaction: nothing is saved unless commit() is called."""
 
@@ -231,6 +266,9 @@ class AuthUnitOfWork(Protocol):
 
     @property
     def jobs(self) -> JobRepository: ...
+
+    @property
+    def graphs(self) -> GraphRepository: ...
 
     def __enter__(self) -> Self: ...
 

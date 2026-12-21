@@ -3,12 +3,10 @@ from collections.abc import Callable
 from datetime import datetime
 
 from app.constants.chats import DEFAULT_CHAT_TITLE
-from app.constants.projects import Strategy
 from app.core.errors import ChatNotFoundError, ProjectNotFoundError
 from app.db.models import ChatSession
 from app.repositories.protocols import AuthUnitOfWork, UnitOfWorkFactory
 from app.services.cursors import decode_cursor, encode_cursor
-from app.services.strategies import StrategyCatalog
 
 
 class ChatService:
@@ -18,9 +16,7 @@ class ChatService:
         self,
         unit_of_work: UnitOfWorkFactory,
         clock: Callable[[], datetime],
-        strategies: StrategyCatalog | None = None,
     ) -> None:
-        self._strategies = strategies or StrategyCatalog()
         self._unit_of_work = unit_of_work
         self._clock = clock
 
@@ -62,24 +58,11 @@ class ChatService:
         with self._unit_of_work() as uow:
             return _owned(uow, owner_id, chat_id)
 
-    def update_chat(
-        self,
-        *,
-        owner_id: uuid.UUID,
-        chat_id: uuid.UUID,
-        title: str | None = None,
-        strategy: Strategy | None = None,
-    ) -> ChatSession:
-        if strategy is not None:
-            self._strategies.require(strategy)
+    def update_chat(self, *, owner_id: uuid.UUID, chat_id: uuid.UUID, title: str) -> ChatSession:
         with self._unit_of_work() as uow:
             chat = _owned(uow, owner_id, chat_id)
-            changed = False
-            if title is not None and chat.title != title:
-                chat.title, changed = title, True
-            if strategy is not None and chat.strategy != strategy.value:
-                chat.strategy, changed = strategy.value, True
-            if changed:
+            if chat.title != title:
+                chat.title = title
                 chat.updated_at = self._clock()
                 uow.commit()
             return chat

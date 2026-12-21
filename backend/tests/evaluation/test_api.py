@@ -1,3 +1,4 @@
+import json
 import uuid
 
 import pytest
@@ -7,7 +8,7 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.evaluation.constants import RunState
 from app.main import create_app
-from app.services.prompts import SYSTEM_PROMPT
+from app.services.prompts import REFUSAL_ANSWER, SYSTEM_PROMPT
 from tests.api.helpers import API
 from tests.api.test_projects import bearer
 from tests.evaluation.fake_judge import FakeJudge
@@ -44,10 +45,13 @@ def test_only_administrators_may_use_it(
 
 
 def test_the_sample_set_can_be_listed_and_previewed(admin: TestClient) -> None:
-    (summary,) = admin.get(f"{EVALUATION}/datasets").json()["items"]
+    items = {item["id"]: item for item in admin.get(f"{EVALUATION}/datasets").json()["items"]}
     detail = admin.get(f"{EVALUATION}/datasets/{SET}").json()
 
-    assert (summary["id"], summary["question_count"]) == (SET, 26)
+    assert {key: item["question_count"] for key, item in items.items()} == {
+        SET: 26,
+        "course-catalogue": 15,
+    }
     assert detail["cases"][0]["reference_pages"] == [1]
 
 
@@ -439,9 +443,125 @@ def test_a_run_is_simple_unless_said_otherwise(admin: TestClient) -> None:
 
 
 def test_an_unbuilt_strategy_cannot_be_run(admin: TestClient) -> None:
-    response = admin.post(RUNS, json={**SETTINGS, "strategy": "graph"})
+    response = admin.post(RUNS, json={**SETTINGS, "strategy": "hybrid_rerank"})
 
     assert response.json()["code"] == "strategy_unavailable"
+
+
+COORDINATOR = "coordinated by Dr. Farida Contractor"
+COORDINATOR_REPLY = json.dumps(
+    {
+        "entities": [
+            {"name": "Coastal Studies Field Programme", "type": "course"},
+            {"name": "Dr. Farida Contractor", "type": "person"},
+        ],
+        "relations": [
+            {
+                "from": "Dr. Farida Contractor",
+                "type": "responsible for",
+                "to": "Coastal Studies Field Programme",
+                "quote": COORDINATOR,
+            }
+        ],
+    }
+)
+
+
+@pytest.fixture
+def graph_app(
+    ready_settings: Settings,
+    store: InMemoryAuthStore,
+    hasher: SpyPasswordHasher,
+    clock: FakeClock,
+    vectors: FakeVectorStore,
+    ollama: FakeOllama,
+) -> FastAPI:
+    ollama.extractions["coordinated by Dr. Farida"] = COORDINATOR_REPLY
+    return create_app(
+        ready_settings.model_copy(update={"graph_seed_min_similarity": 0.4}),
+        ollama=ollama,
+        database=FakeDatabase(),
+        vector_store=vectors,
+        auth_unit_of_work=store.unit_of_work,
+        password_hasher=hasher,
+        clock=clock,
+        embedder=FakeEmbedder(),
+        evaluation_store=InMemoryEvalStore(),
+        evaluation_judge=FakeJudge(),
+    )
+
+
+@pytest.fixture
+def graph_admin(graph_app: FastAPI, store: InMemoryAuthStore) -> TestClient:
+    return bearer(graph_app, store.add_user("meera.iyer@vnsgu.ac.in", role="admin"))
+
+
+def test_a_graph_run_builds_a_graph_from_the_set_and_scores_its_pages(
+    graph_app: FastAPI, graph_admin: TestClient, vectors: FakeVectorStore, ollama: FakeOllama
+) -> None:
+    run_id = started(graph_admin, strategy="graph")
+    finish(graph_app)
+
+    run = graph_admin.get(f"{RUNS}/{run_id}").json()
+    case = graph_admin.get(f"{RUNS}/{run_id}/cases/q01").json()
+    assert (run["strategy"], run["state"], run["completed_cases"]) == ("graph", "completed", 26)
+    assert [p["page"] for p in case["retrieved"]] == [1]
+    assert COORDINATOR in " ".join(case["retrieved"][0]["text"].split())
+    assert (case["precision"], case["recall"]) == (1.0, 1.0)
+    assert set(ollama.extraction_models) == {"qwen2.5:7b"}
+    assert vectors.records == {}
+
+
+def test_a_question_that_finds_no_entity_scores_zero_without_failing_the_run(
+    graph_app: FastAPI, graph_admin: TestClient
+) -> None:
+    run_id = started(graph_admin, strategy="graph")
+    finish(graph_app)
+
+    case = graph_admin.get(f"{RUNS}/{run_id}/cases/q02").json()
+    assert case["retrieved"] == []
+    assert (case["recall"], case["hit"]) == (0.0, False)
+
+
+def test_graph_answers_are_written_by_the_graph_model_and_refuse_when_nothing_was_found(
+    graph_app: FastAPI, graph_admin: TestClient
+) -> None:
+    run_id = started(graph_admin, strategy="graph", with_answers=True)
+    finish(graph_app)
+
+    run = graph_admin.get(f"{RUNS}/{run_id}").json()
+    found = graph_admin.get(f"{RUNS}/{run_id}/cases/q01").json()
+    empty = graph_admin.get(f"{RUNS}/{run_id}/cases/q02").json()
+    assert (run["state"], run["answer_model"], run["max_distance"]) == (
+        "completed",
+        "qwen2.5:7b",
+        None,
+    )
+    assert found["citations_valid"] is True
+    assert found["cited_pages"] == [1]
+    assert (empty["answer"], empty["refused"]) == (REFUSAL_ANSWER, True)
+
+
+def test_a_graph_run_fails_clearly_when_the_model_is_down(
+    graph_app: FastAPI, graph_admin: TestClient, ollama: FakeOllama
+) -> None:
+    ollama.extraction_down = True
+    run_id = started(graph_admin, strategy="graph")
+    finish(graph_app)
+
+    run = graph_admin.get(f"{RUNS}/{run_id}").json()
+    assert (run["state"], run["error_code"]) == ("failed", "model_unavailable")
+
+
+def test_a_graph_run_fails_when_no_relationship_was_found(
+    graph_app: FastAPI, graph_admin: TestClient, ollama: FakeOllama
+) -> None:
+    ollama.extractions.clear()
+    run_id = started(graph_admin, strategy="graph")
+    finish(graph_app)
+
+    run = graph_admin.get(f"{RUNS}/{run_id}").json()
+    assert (run["state"], run["error_code"]) == ("failed", "graph_empty")
 
 
 def test_a_rerank_run_records_its_scores_and_cut_off(
@@ -479,3 +599,43 @@ def test_a_rerank_run_needs_a_reranker(admin: TestClient) -> None:
     response = admin.post(RUNS, json={**SETTINGS, "strategy": "hybrid_rerank"})
 
     assert response.json()["code"] == "strategy_unavailable"
+
+
+def test_a_graph_run_can_be_answered_by_the_other_model(
+    graph_app: FastAPI, graph_admin: TestClient
+) -> None:
+    run_id = started(graph_admin, strategy="graph", with_answers=True, answer_model="llama3.2:3b")
+    finish(graph_app)
+
+    run = graph_admin.get(f"{RUNS}/{run_id}").json()
+    assert (run["state"], run["answer_model"]) == ("completed", "llama3.2:3b")
+
+
+def test_another_strategy_can_be_answered_by_the_graph_model(
+    app: FastAPI, admin: TestClient
+) -> None:
+    run_id = started(admin, strategy="hybrid", with_answers=True, answer_model="qwen2.5:7b")
+    finish(app)
+
+    assert admin.get(f"{RUNS}/{run_id}").json()["answer_model"] == "qwen2.5:7b"
+
+
+def test_a_run_without_a_chosen_model_uses_its_strategy_default(
+    app: FastAPI, admin: TestClient
+) -> None:
+    run_id = started(admin, strategy="hybrid", with_answers=True)
+
+    assert admin.get(f"{RUNS}/{run_id}").json()["answer_model"] == "llama3.2:3b"
+
+
+@pytest.mark.parametrize("model", ["mistral:7b", "../../etc/passwd", ""])
+def test_only_the_configured_models_may_write_answers(admin: TestClient, model: str) -> None:
+    response = admin.post(RUNS, json={**SETTINGS, "with_answers": True, "answer_model": model})
+
+    assert response.status_code == 422
+
+
+def test_a_model_without_answers_is_refused(admin: TestClient) -> None:
+    response = admin.post(RUNS, json={**SETTINGS, "answer_model": "llama3.2:3b"})
+
+    assert response.status_code == 422

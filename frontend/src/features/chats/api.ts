@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import { apiRequest, apiStream } from "@/lib/api/client";
-import type { Strategy } from "@/lib/strategy";
 
 import { chatPageSchema, chatSchema, messagePageSchema } from "./schemas";
 
@@ -19,10 +18,6 @@ export function getChat(chatId: string, signal: AbortSignal) {
 
 export function createChat(projectId: string) {
   return apiRequest(listPath(projectId), chatSchema, { method: "POST", body: {} });
-}
-
-export function setChatStrategy(chatId: string, strategy: Strategy) {
-  return apiRequest(chatPath(chatId), chatSchema, { method: "PATCH", body: { strategy } });
 }
 
 export function renameChat(chatId: string, title: string) {

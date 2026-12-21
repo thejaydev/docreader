@@ -20,7 +20,6 @@ const rainfall: Chat = {
   id: "e5c9a3d6-0f7a-4e2b-9a59-2c6b4d1f8ea5",
   project_id: PROJECT_ID,
   title: "Rainfall trends",
-  strategy: "simple",
   created_at: "2026-12-20T09:00:00Z",
   updated_at: "2026-12-20T09:00:00Z",
 };
@@ -121,7 +120,7 @@ describe("ChatList", () => {
     );
     const { user } = await setup(list);
     await choose(user, "Rename");
-    const dialog = within(screen.getByRole("dialog", { name: "Rename chat" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Rename chat" }));
 
     await user.clear(dialog.getByLabelText("Title"));
     await user.type(dialog.getByLabelText("Title"), "  Monsoon onset ");
@@ -135,7 +134,7 @@ describe("ChatList", () => {
     serve([rainfall]);
     const { user } = await setup(list);
     await choose(user, "Rename");
-    const dialog = within(screen.getByRole("dialog", { name: "Rename chat" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Rename chat" }));
 
     await user.clear(dialog.getByLabelText("Title"));
     await user.click(dialog.getByRole("button", { name: "Save" }));
@@ -154,7 +153,7 @@ describe("ChatList", () => {
     );
     const { user } = await setup(list);
     await choose(user, "Delete");
-    const dialog = within(screen.getByRole("dialog", { name: "Delete chat" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Delete chat" }));
     expect(deletes).toBe(0);
 
     await user.click(dialog.getByRole("button", { name: "Delete chat" }));
@@ -202,7 +201,7 @@ describe("ChatPage", () => {
         <Route path="/projects/:projectId" element={<p>Project page</p>} />
         <Route
           path="/projects/:projectId/chats/:chatId"
-          element={<ChatPage projectName="Monsoon Study" />}
+          element={<ChatPage projectName="Monsoon Study" strategy="hybrid" />}
         />
       </Routes>,
       { manager, path: `/projects/${PROJECT_ID}/chats/${chatId}` },
@@ -210,42 +209,12 @@ describe("ChatPage", () => {
     return { user: userEvent.setup(), toasts };
   }
 
-  it("changes the chat's strategy from the header", async () => {
-    let sent: unknown;
-    server.use(
-      http.get(CHAT, () => HttpResponse.json(rainfall)),
-      http.patch(CHAT, async ({ request }) => {
-        sent = await request.json();
-        return HttpResponse.json({ ...rainfall, strategy: "hybrid" });
-      }),
-    );
-    const { user } = await open();
-    const select = await screen.findByRole("combobox", { name: "Retrieval strategy" });
-    await screen.findByRole("option", { name: "Hybrid RAG" });
+  it("shows the project's strategy in the header, without a way to change it here", async () => {
+    server.use(http.get(CHAT, () => HttpResponse.json(rainfall)));
+    await open();
 
-    await user.selectOptions(select, "hybrid");
-
-    await waitFor(() => {
-      expect(select).toHaveValue("hybrid");
-    });
-    expect(sent).toEqual({ strategy: "hybrid" });
-  });
-
-  it("keeps the old strategy when the change fails", async () => {
-    server.use(
-      http.get(CHAT, () => HttpResponse.json(rainfall)),
-      http.patch(CHAT, () => new HttpResponse(null, { status: 500 })),
-    );
-    const { user, toasts } = await open();
-    const select = await screen.findByRole("combobox", { name: "Retrieval strategy" });
-    await screen.findByRole("option", { name: "Hybrid RAG" });
-
-    await user.selectOptions(select, "hybrid");
-
-    await waitFor(() => {
-      expect(toasts.shown).toContainEqual(expect.objectContaining({ kind: "error" }));
-    });
-    expect(select).toHaveValue("simple");
+    expect(await screen.findByText("Hybrid RAG")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Retrieval strategy" })).not.toBeInTheDocument();
   });
 
   it("shows the chat under its project", async () => {
@@ -298,7 +267,7 @@ describe("ChatPage", () => {
     const { user } = await open();
     await choose(user, "Delete");
 
-    await user.click(screen.getByRole("button", { name: "Delete chat" }));
+    await user.click(await screen.findByRole("button", { name: "Delete chat" }));
 
     await waitFor(() => {
       expect(screen.getByText("Project page")).toBeInTheDocument();

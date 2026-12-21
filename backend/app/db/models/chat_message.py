@@ -25,6 +25,8 @@ class ChatMessage(Base):
     status: Mapped[str] = mapped_column(String(16))
     error_code: Mapped[str | None] = mapped_column(String(32))
     sources: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    # The project's strategy when this answer was written; empty for questions and older answers.
+    strategy: Mapped[str | None] = mapped_column(String(32))
     # What the agent did; empty for other strategies.
     steps: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

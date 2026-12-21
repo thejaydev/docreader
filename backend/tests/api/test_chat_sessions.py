@@ -11,7 +11,7 @@ from tests.api.test_projects import PROJECTS, UNKNOWN_ID, bearer, create
 from tests.fakes.auth import FakeClock, InMemoryAuthStore
 
 CHATS = f"{API}/chat-sessions"
-CHAT_KEYS = {"id", "project_id", "title", "strategy", "created_at", "updated_at"}
+CHAT_KEYS = {"id", "project_id", "title", "created_at", "updated_at"}
 
 
 @pytest.fixture
@@ -41,11 +41,7 @@ def test_a_chat_without_a_title_is_called_new_chat(owner: TestClient) -> None:
     bodiless = owner.post(chats_of(project_id))
 
     assert set(chat) == CHAT_KEYS
-    assert (chat["title"], chat["strategy"], chat["project_id"]) == (
-        "New chat",
-        "simple",
-        project_id,
-    )
+    assert (chat["title"], chat["project_id"]) == ("New chat", project_id)
     assert bodiless.status_code == 201
     assert bodiless.json()["title"] == "New chat"
 

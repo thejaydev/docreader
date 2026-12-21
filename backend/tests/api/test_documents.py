@@ -351,7 +351,10 @@ def test_search_with_nothing_ready_is_empty(owner: TestClient) -> None:
 
     response = search(owner, project_id, "monsoon")
 
-    assert (response.status_code, response.json()) == (200, {"results": [], "steps": []})
+    assert (response.status_code, response.json()) == (
+        200,
+        {"results": [], "steps": [], "graph": None},
+    )
 
 
 @pytest.mark.parametrize(

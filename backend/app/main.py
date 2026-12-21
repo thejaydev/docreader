@@ -38,6 +38,8 @@ from app.services.agent_service import AgentService
 from app.services.auth import AuthService
 from app.services.chats import ChatService
 from app.services.documents import DocumentService
+from app.services.graph_build import GraphBuildService
+from app.services.graph_search import GraphSearchService
 from app.services.ingestion import IngestionService
 from app.services.mail_health import MailHealth
 from app.services.messages import MessageService
@@ -111,6 +113,16 @@ def create_app(
         temperature=settings.default_temperature,
     )
     files = DocumentFiles(settings.data_dir)
+    graph_model = settings.graph_model_name
+    graph_builds = GraphBuildService(
+        unit_of_work,
+        vector_store,
+        ollama,
+        model=graph_model,
+        embedding_model=embedder.model_name,
+        context_tokens=settings.ollama_context_tokens,
+        clock=clock,
+    )
     job_runner = JobRunner(
         IngestionService(
             unit_of_work,
@@ -120,7 +132,8 @@ def create_app(
             batch_size=settings.embed_batch_size,
             max_pages=settings.max_pdf_pages,
             clock=clock,
-        )
+        ),
+        graph_builds,
     )
 
     search_service = SearchService(unit_of_work, vector_store, embedder, reranker)
@@ -136,6 +149,9 @@ def create_app(
         files,
         max_pages=settings.max_pdf_pages,
     )
+    graph_search = GraphSearchService(
+        unit_of_work, vector_store, embedder, min_similarity=settings.graph_seed_min_similarity
+    )
     message_service = MessageService(
         unit_of_work,
         search_service,
@@ -146,6 +162,8 @@ def create_app(
         max_distance=settings.retrieval_max_distance,
         min_rerank_score=settings.rerank_min_score,
         agent=agent_service,
+        graph=graph_search,
+        graph_model=graph_model,
         clock=clock,
     )
 
@@ -206,9 +224,11 @@ def create_app(
         max_documents=settings.max_documents_per_user,
         clock=clock,
     )
-    app.state.chat_service = ChatService(unit_of_work, clock, strategies)
+    app.state.chat_service = ChatService(unit_of_work, clock)
     app.state.search_service = search_service
     app.state.agent_service = agent_service
+    app.state.graph_build_service = graph_builds
+    app.state.graph_search_service = graph_search
     app.state.stats_service = StatsService(unit_of_work)
     app.state.message_service = message_service
     app.state.password_reset_service = PasswordResetService(

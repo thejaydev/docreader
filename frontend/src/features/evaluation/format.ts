@@ -4,6 +4,8 @@ const FAILURES: Record<string, string> = {
   search_unavailable: "The search index was not available.",
   embedding_unavailable: "The embedding model is not installed on the server.",
   model_unavailable: "The answer model stopped or is not running. Check Ollama.",
+  graph_empty:
+    "No relationships were found in the question set's document, so there was no graph to search.",
   interrupted: "The server stopped during the run.",
   evaluation_failed: "The run failed.",
 };

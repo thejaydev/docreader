@@ -6,6 +6,7 @@ import { useErrorToast } from "@/components/toast/useErrorToast";
 import { LoadFailure } from "@/components/ui/LoadFailure";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/errors";
+import type { Strategy } from "@/lib/strategy";
 
 import { useChat } from "../hooks/useChats";
 import { ChatMenu } from "./ChatMenu";
@@ -29,10 +30,12 @@ function LoadedChat({
   projectId,
   chatId,
   projectName,
+  strategy,
 }: {
   projectId: string;
   chatId: string;
   projectName: string | undefined;
+  strategy: Strategy | undefined;
 }) {
   const navigate = useNavigate();
   const chat = useChat(chatId);
@@ -88,7 +91,7 @@ function LoadedChat({
               void navigate(projectPath, { replace: true });
             }}
           />
-          <ChatStrategy chat={chat.data} />
+          <ChatStrategy strategy={strategy} />
         </div>
       </InHeader>
       <Conversation chatId={chatId} projectPath={projectPath} />
@@ -96,8 +99,21 @@ function LoadedChat({
   );
 }
 
-export function ChatPage({ projectName }: { projectName: string | undefined }) {
+export function ChatPage({
+  projectName,
+  strategy,
+}: {
+  projectName: string | undefined;
+  strategy?: Strategy;
+}) {
   const params = paramsSchema.safeParse(useParams());
   if (!params.success) return <MissingChat projectPath="/" />;
-  return <LoadedChat key={params.data.chatId} {...params.data} projectName={projectName} />;
+  return (
+    <LoadedChat
+      key={params.data.chatId}
+      {...params.data}
+      projectName={projectName}
+      strategy={strategy}
+    />
+  );
 }

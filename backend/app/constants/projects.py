@@ -9,7 +9,8 @@ class Strategy(StrEnum):
     GRAPH = "graph"
 
 
-# Agentic is offered too; hybrid + rerank joins when its model is downloaded.
+# Agentic and graph are offered too (graph answers once a graph is built); hybrid + rerank
+# joins when its model is downloaded.
 ALWAYS_AVAILABLE_STRATEGIES = (Strategy.SIMPLE, Strategy.HYBRID)
 
 MAX_PROJECT_NAME_LENGTH = 120

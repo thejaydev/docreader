@@ -27,8 +27,25 @@ export const indexingSchema = z.object({ document: documentSchema });
 
 export const uploadLimitsSchema = z.object({ max_upload_mb: z.number() });
 
+const graphTraceSchema = z.object({
+  seeds: z.array(z.string()),
+  edges: z.array(
+    z.object({
+      source: z.string(),
+      relation: z.string(),
+      target: z.string(),
+      document_name: z.string(),
+      page: z.number(),
+      quote: z.string(),
+      hops: z.number().int(),
+    }),
+  ),
+});
+
 export const searchSchema = z.object({
   steps: z.array(stepSchema).default([]),
+  // Only a Graph RAG search has one: what it found in the question and where it walked.
+  graph: graphTraceSchema.nullable().default(null),
   results: z.array(
     z.object({
       document_id: z.uuid(),
@@ -44,4 +61,5 @@ export const searchSchema = z.object({
   ),
 });
 
+export type GraphTraceData = z.infer<typeof graphTraceSchema>;
 export type ProjectDocument = z.infer<typeof projectDocumentSchema>;

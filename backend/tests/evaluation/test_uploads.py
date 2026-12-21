@@ -57,7 +57,7 @@ def test_an_uploaded_pdf_becomes_an_empty_draft_set(
     stored = list((ready_settings.data_dir / "evaluation").iterdir())
     assert [path.name for path in stored] == [f"{body['id']}.pdf"]
     listed = admin.get(DATASETS).json()["items"]
-    assert {item["id"] for item in listed} == {body["id"], "field-handbook"}
+    assert {item["id"] for item in listed} == {body["id"], "field-handbook", "course-catalogue"}
 
 
 def test_a_given_title_is_used_and_the_file_name_never_becomes_a_path(

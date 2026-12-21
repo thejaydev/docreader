@@ -5,6 +5,7 @@ from app.api.v1 import (
     auth,
     chats,
     documents,
+    graph,
     health,
     messages,
     models,
@@ -22,6 +23,7 @@ api_router.include_router(admin.router)
 api_router.include_router(models.router)
 api_router.include_router(projects.router)
 api_router.include_router(documents.router)
+api_router.include_router(graph.router)
 api_router.include_router(chats.router)
 api_router.include_router(messages.router)
 api_router.include_router(settings.router)

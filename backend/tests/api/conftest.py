@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.db.models import User
 from app.main import create_app
+from app.providers.embeddings import Embedder
 from tests.fakes.auth import FakeClock, InMemoryAuthStore, SpyPasswordHasher
 from tests.fakes.email import RecordingEmailSender
 from tests.support import FakeDatabase, FakeEmbedder, FakeOllama, FakeReranker, FakeVectorStore
@@ -28,6 +29,7 @@ def make_app(
         email_sender: RecordingEmailSender | None = None,
         ollama: FakeOllama | None = None,
         reranker: FakeReranker | None = None,
+        embedder: Embedder | None = None,
         **setting_overrides: Any,
     ) -> FastAPI:
         return create_app(
@@ -39,7 +41,7 @@ def make_app(
             password_hasher=hasher,
             clock=clock,
             email_sender=email_sender,
-            embedder=FakeEmbedder(),
+            embedder=embedder or FakeEmbedder(),
             reranker=reranker,
         )
 

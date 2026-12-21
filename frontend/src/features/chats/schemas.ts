@@ -7,7 +7,6 @@ export const chatSchema = z.object({
   id: z.uuid(),
   project_id: z.uuid(),
   title: z.string(),
-  strategy: strategySchema,
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -35,6 +34,8 @@ export const messageSchema = z.object({
   content: z.string(),
   status: z.enum(["streaming", "complete", "stopped", "failed", "no_sources"]),
   error_code: z.string().nullable(),
+  // Absent on questions and on answers written before this was recorded.
+  strategy: strategySchema.nullable().default(null),
   sources: z.array(sourceSchema),
   // Only agentic answers have any.
   steps: z.array(stepSchema).default([]),

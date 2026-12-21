@@ -16,6 +16,7 @@ from app.repositories.sql_auth import (
 )
 from app.repositories.sql_chats import SqlChatRepository
 from app.repositories.sql_documents import SqlDocumentRepository, SqlJobRepository
+from app.repositories.sql_graph import SqlGraphRepository
 from app.repositories.sql_messages import SqlMessageRepository
 from app.repositories.sql_projects import SqlProjectRepository
 
@@ -33,6 +34,7 @@ class SqlUnitOfWork:
     messages: SqlMessageRepository
     documents: SqlDocumentRepository
     jobs: SqlJobRepository
+    graphs: SqlGraphRepository
 
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
@@ -52,6 +54,7 @@ class SqlUnitOfWork:
         self.messages = SqlMessageRepository(self._session)
         self.documents = SqlDocumentRepository(self._session)
         self.jobs = SqlJobRepository(self._session)
+        self.graphs = SqlGraphRepository(self._session)
         return self
 
     def commit(self) -> None:

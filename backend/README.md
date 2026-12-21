@@ -241,12 +241,11 @@ failed. A small local judge is not always right: read the answers before trustin
 
 `simple` searches by meaning. `hybrid` also searches by keyword (BM25, in
 `app/services/retrieval.py`) and merges the two lists by reciprocal rank fusion. A project's
-`default_strategy` is copied to each new chat; `PATCH /chat-sessions/{id}` changes a chat's.
+A chat has no strategy of its own: each question uses the project's `default_strategy` as it is then, and the answer records which one it used (`strategy` on the message; empty on older answers). `PATCH /chat-sessions/{id}` only renames.
 `POST /projects/{id}/search` and `POST /evaluation/runs` take an optional `strategy`.
 `hybrid_rerank` re-orders the top 20 hybrid passages with a cross-encoder. It is offered only
 when `RERANK_MODEL` is set and downloaded (`python -m scripts.prepare_models`, then restart);
-`RERANK_MIN_SCORE` is its optional "not found" cut-off. `graph` is refused until
-it is built.
+`RERANK_MIN_SCORE` is its optional "not found" cut-off.
 
 `agentic` lets the answer model pick tools (search, read a whole page, list documents) until a
 drafted answer passes a support check, within 6 tool calls, 3 searches and
@@ -254,6 +253,25 @@ drafted answer passes a support check, within 6 tool calls, 3 searches and
 message; search returns `steps` with what it gathered and counts against the message rate limit.
 It is slower than one search; on the sample handbook it refused every unanswerable question but
 was not otherwise better than `hybrid_rerank` (see `docs/architecture/retrieval-strategies-plan.md`). Needs `alembic upgrade head`.
+
+`graph` (Graph RAG, knowledge-graph-assisted; not Microsoft GraphRAG) answers from relationships
+read out of the documents. It needs a build first:
+
+| Route | Purpose |
+|---|---|
+| `POST /projects/{id}/graph` | Queue a build from the project's ready sources (202); 409 `graph_busy` or `no_sources` |
+| `GET /projects/{id}/graph` | Latest build: status, progress, counts, dropped replies; `usable`, `out_of_date` |
+| `GET /projects/{id}/graph/relations` | The searchable graph's relationships, each with its document, page and sentence |
+
+The worker that indexes documents runs builds too, one model call per chunk, using `GRAPH_MODEL`
+(the judge model when unset), which also writes Graph RAG answers. A relationship is kept only
+if its type is known, both ends are listed and its quoted sentence is in the chunk; the counts of
+those that are not are shown. A build is saved only when it finishes, and a failed one leaves the
+previous graph in use. Questions find entities by every word of their name; when none is spelled out, the (up to 3) entities whose names are closest in meaning to the question and at least `GRAPH_SEED_MIN_SIMILARITY` (0.5) close are used, and an unrelated question still finds nothing. The walk then goes at most 2
+relationships (25 entities, 8 passages) and give Veda the original passages, never the graph's
+wording. Chats and search with `graph` and no finished graph fail with `graph_not_ready`; search
+returns the entities found and the path walked under `graph`. Needs `alembic upgrade head`
+(0018) and `networkx` (pinned). Evaluation runs accept `graph`: the graph is built in memory from the question set's document (a minute or so) and the answers are written by the graph model.
 
 ### Messages
 
