@@ -1,11 +1,23 @@
-# Workshop: pip install -r requirements.txt   (Python 3.10+)
-pypdf
-langchain-text-splitters
-sentence-transformers
-chromadb
-langchain-core
-langchain-ollama
-ragas==0.4.4
-openai
-streamlit
-python-dotenv
+# Workshop packages. Install everything with:  pip install -r requirements.txt
+# Versions are the ones the workshop was tested with (Python 3.14).
+
+# --- Read and cut the PDF
+pypdf==7.4.2                       # read a PDF page by page
+langchain-text-splitters==1.2.0    # cut pages into overlapping chunks
+
+# --- Vectors and search
+sentence-transformers==6.3.0       # embeddings (all-MiniLM-L6-v2) and the reranker; installs PyTorch
+chromadb==1.5.9                    # vector database, saved in the chroma_db/ folder
+
+# --- Local language models (Ollama)
+langchain-core==1.9.6              # prompt templates and output parsing
+langchain-ollama==1.2.0            # talk to Ollama (llama3.2:3b answers)
+
+# --- Evaluation
+ragas==0.4.4                       # RAGAS scores
+openai==3.74.1                     # RAGAS talks to Ollama through its OpenAI-compatible address
+
+# --- App and database
+streamlit==1.68.0                  # the chatbot web app
+python-dotenv==1.2.4               # read settings from the .env file
+psycopg[binary]==3.3.10            # PostgreSQL driver (same version as the DocReader backend)
