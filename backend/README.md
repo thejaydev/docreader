@@ -219,8 +219,9 @@ Your own documents: `POST /datasets` (multipart PDF, optional `title`) makes a d
 expected answer, answer pages); `POST /datasets/{id}/approve` locks it so it can be run;
 A question may instead be `unanswerable` (no answer
 pages): runs with answers report how many of those were refused, and how many answerable ones
-were refused by mistake. Set `RETRIEVAL_MAX_DISTANCE` to have chat and evaluation answer "not
-found" without asking the model when even the closest passage is farther than that.
+were refused by mistake. Chat and evaluation answer "not
+found" without asking the model when even the closest passage is farther than `RETRIEVAL_MAX_DISTANCE`
+(default 0.75; set it empty to turn the check off).
 `DELETE /datasets/{id}` removes it and its file, keeping past results. PDFs are stored under
 `DATA_DIR/evaluation/`. Scanned PDFs are refused. Drafting questions automatically is not
 built yet. A run measures page precision, recall, F1,

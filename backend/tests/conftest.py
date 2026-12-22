@@ -34,7 +34,15 @@ def ready_settings(settings: Settings, tmp_path: Path) -> Settings:
     data_dir.mkdir()
     cache_dir = tmp_path / "models"
     make_embedding_cache(cache_dir, settings.embedding_model)
-    return settings.model_copy(update={"data_dir": data_dir, "embedding_cache_dir": cache_dir})
+    # The fake embedder places every question far from the stored text, so the distance cutoff stays
+    # off here; the tests about the cutoff set it themselves.
+    return settings.model_copy(
+        update={
+            "data_dir": data_dir,
+            "embedding_cache_dir": cache_dir,
+            "retrieval_max_distance": None,
+        }
+    )
 
 
 @pytest.fixture

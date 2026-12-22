@@ -83,8 +83,9 @@ class Settings(BaseSettings):
     message_rate_limit_per_minute: int = Field(default=10, ge=1)
     chat_history_messages: int = Field(default=6, ge=0, le=50)
     ollama_context_tokens: int = Field(default=8192, ge=1024, le=131072)
-    # Cosine distance, 0 (same) to 2 (opposite). Unset: every question reaches the model.
-    retrieval_max_distance: float | None = Field(default=None, ge=0, le=2)
+    # Cosine distance, 0 (same) to 2 (opposite). 0.75 sits between real and off-topic questions on
+    # the workshop catalogue. Set it empty to turn the check off: every question reaches the model.
+    retrieval_max_distance: float | None = Field(default=0.75, ge=0, le=2)
     # Unset, or not downloaded: the hybrid + rerank strategy is not offered.
     rerank_model: str | None = None
     # Best rerank score (0 to 1) worth asking the model about. Unset: no cut-off.
@@ -105,6 +106,11 @@ class Settings(BaseSettings):
         ge=project_limits.MIN_TEMPERATURE,
         le=project_limits.MAX_TEMPERATURE,
     )
+
+    @field_validator("retrieval_max_distance", mode="before")
+    @classmethod
+    def empty_cutoff_means_off(cls, value: object) -> object:
+        return None if value == "" else value
 
     @field_validator("database_url")
     @classmethod
