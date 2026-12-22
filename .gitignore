@@ -13,8 +13,6 @@ htmlcov/
 *.egg-info/
 
 # Environment files
-.env
-.env.*
 !.env.example
 
 # Backend runtime data and models
@@ -34,9 +32,10 @@ frontend/coverage/
 .cache/
 
 # Editors and operating systems
-.vscode/
 .idea/
 .claude/settings.local.json
 .DS_Store
 Thumbs.db
 */chroma_db
+config.bat
+node_modules

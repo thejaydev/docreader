@@ -18,6 +18,20 @@ def test_loads_every_value_from_the_environment(valid_env: pytest.MonkeyPatch) -
     assert settings.database_url.get_secret_value() == VALID_ENV["DATABASE_URL"]
 
 
+def test_far_away_questions_are_refused_from_a_distance_of_0_75_by_default(
+    valid_env: pytest.MonkeyPatch,
+) -> None:
+    assert load_settings(env_file=None).retrieval_max_distance == 0.75
+
+
+def test_an_empty_retrieval_max_distance_turns_the_cutoff_off(
+    valid_env: pytest.MonkeyPatch,
+) -> None:
+    valid_env.setenv("RETRIEVAL_MAX_DISTANCE", "")
+
+    assert load_settings(env_file=None).retrieval_max_distance is None
+
+
 def test_the_vector_store_folder_is_read_from_the_environment(
     valid_env: pytest.MonkeyPatch,
 ) -> None:
